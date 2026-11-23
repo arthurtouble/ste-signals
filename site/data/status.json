@@ -1,1 +1,21 @@
-{"generated_at": "2026-11-23T11:00:00Z", "ok": true, "note": "seed"}
+{
+ "generated_at": "2026-11-23T11:10:01Z",
+ "ok": true,
+ "carried": [
+  "spx.as_of",
+  "spx.vix_y",
+  "spx.vrp",
+  "spx.skew",
+  "spx.curve_as_of",
+  "macro.cpi_as_of",
+  "gold.as_of",
+  "gold.gsr",
+  "gold.disl",
+  "gold.cb_quarter",
+  "btc.as_of",
+  "themes.as_of",
+  "watch.as_of"
+ ],
+ "failed_checks": [],
+ "takeaway": "Bottom odds are elevated for Nuclear, Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
+}
