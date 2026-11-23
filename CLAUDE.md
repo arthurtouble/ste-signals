@@ -8,6 +8,7 @@ Public site for the Top & Bottom Signals odds. Twice daily a GitHub Action fetch
 - `pipeline/build_raw.py` — assembles `raw.json` for the engine; a failed source or out-of-range value is carried forward from `state/raw.json` and listed in `_carried` / `_failed_checks`. Never estimate a value.
 - `pipeline/run.py` — fetch → engine → `site/data/latest.json`, `datastatus.json`, `status.json`; appends `state/odds_history.csv`.
 - `site/` — static site (no build step): `index.html` (odds) and `evidence.html` (tests and data status).
+- Public address: https://ste.fund/signals/ via the `ste-fund-router` Worker (strips `/signals`, proxies to the ste-signals Worker). Pages and scripts must use relative URLs (`assets/…`, `data/…`, `evidence`), never `/…`; `tests/test_site_paths.py` enforces this and the workflow checks both addresses after each deploy.
 - Secrets (GitHub Actions): `FRED_API_KEY`, `TWELVEDATA_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, optional `FMP_API_KEY`.
 
 Descriptive readings, not investment advice.

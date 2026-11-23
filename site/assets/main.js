@@ -47,7 +47,7 @@
     return c;
   }
 
-  fetch('/data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
+  fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
     var t = new Date(L.generated_at);
     $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ' · market data to ' + L.latest_market_data + (L.data_notes.carried.length || L.data_notes.failed.length ? ' · some inputs carried forward (see evidence page)' : '');

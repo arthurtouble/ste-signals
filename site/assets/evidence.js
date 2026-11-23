@@ -27,7 +27,7 @@
     box.appendChild(svg);
   }
 
-  fetch('/data/oddshist.json').then(function (r) { return r.json(); }).then(function (j) {
+  fetch('data/oddshist.json').then(function (r) { return r.json(); }).then(function (j) {
     var box = document.getElementById('charts');
     ['btc', 'gold', 'spx', 'robotics', 'nuclear', 'quantum', 'biotech'].forEach(function (k) {
       var r = j.rows.filter(function (x) { return x.key === k; })[0]; if (!r) return;
@@ -59,12 +59,12 @@
         tb.appendChild(tr);
       });
   }
-  fetch('/data/evidence.json').then(function (r) { return r.json(); }).then(function (j) { EV = j.rows; drawEv(); });
+  fetch('data/evidence.json').then(function (r) { return r.json(); }).then(function (j) { EV = j.rows; drawEv(); });
   Array.prototype.forEach.call(document.querySelectorAll('#pick button'), function (b) {
     b.addEventListener('click', function () { mode = b.getAttribute('data-g'); Array.prototype.forEach.call(document.querySelectorAll('#pick button'), function (x) { x.classList.toggle('on', x === b); }); drawEv(); });
   });
 
-  fetch('/data/datastatus.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (j) {
+  fetch('data/datastatus.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (j) {
     document.getElementById('fresh').textContent = 'Last update ' + new Date(j.generated_at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
     var n = j.notes || {}; var parts = [];
     if (n.carried && n.carried.length) parts.push('Carried forward: ' + n.carried.join(', '));
