@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-23T12:13:20Z",
+ "generated_at": "2026-11-23T12:29:08Z",
  "ok": true,
  "steps": [
   {
@@ -11,7 +11,7 @@
    "ok": true
   },
   {
-   "step": "VIX and VIX3M (FRED VIXCLS, VXVCLS)",
+   "step": "VIX and VIX3M (Cboe, FRED)",
    "ok": true
   },
   {
@@ -91,5 +91,5 @@
   "gold.cb_quarter"
  ],
  "failed_checks": [],
- "takeaway": "Bottom odds are elevated for Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
+ "takeaway": "Bottom odds are elevated for Nuclear, Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
 }
