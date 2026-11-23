@@ -1,12 +1,8 @@
 {
- "generated_at": "2026-11-23T12:05:36Z",
+ "generated_at": "2026-11-23T12:13:20Z",
  "ok": true,
  "carried": [
-  "spx.as_of",
-  "spx.vrp",
-  "spx.skew",
-  "gold.cb_quarter",
-  "btc.as_of"
+  "gold.cb_quarter"
  ],
  "failed_checks": [],
  "takeaway": "Bottom odds are elevated for Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."

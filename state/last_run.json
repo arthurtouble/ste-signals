@@ -1,11 +1,14 @@
 {
- "generated_at": "2026-11-23T12:05:36Z",
+ "generated_at": "2026-11-23T12:13:20Z",
  "ok": true,
  "steps": [
   {
+   "step": "S&P 500 fallback: FRED SP500 closes (Yahoo refused: GET failed after 2 tries: https://query2.finance.yahoo.com/v8/finance/chart/%5EGSPC: HTTP Error 429:)",
+   "ok": true
+  },
+  {
    "step": "S&P 500 daily (Yahoo ^GSPC)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC: HTTP Error 429: Too Many Requests"
+   "ok": true
   },
   {
    "step": "VIX and VIX3M (FRED VIXCLS, VXVCLS)",
@@ -13,13 +16,11 @@
   },
   {
    "step": "Variance risk premium",
-   "ok": false,
-   "error": "RuntimeError: needs S&P and VIX"
+   "ok": true
   },
   {
    "step": "SKEW (Yahoo)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://query1.finance.yahoo.com/v8/finance/chart/%5ESKEW: HTTP Error 429: Too Many Requests"
+   "ok": true
   },
   {
    "step": "S&P futures positioning (CFTC 13874A)",
@@ -62,9 +63,16 @@
    "ok": true
   },
   {
+   "step": "Coin Metrics refused CapRealUSD: GET failed after 4 tries: https://community-api.coinmetrics.io/v4/timeseries/asset-metrics: HTTP Error 403: Forbidden {\"error\":{\"type\":\"forbidden\",\"",
+   "ok": false
+  },
+  {
+   "step": "Hash ribbon: Checkonchain capitulation/None vs Coin Metrics recovered/89 (Checkonchain used)",
+   "ok": true
+  },
+  {
    "step": "Bitcoin on-chain (Coin Metrics)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://community-api.coinmetrics.io/v4/timeseries/asset-metrics: HTTP Error 403: Forbidden"
+   "ok": true
   },
   {
    "step": "Fear & Greed (alternative.me)",
@@ -80,11 +88,7 @@
   }
  ],
  "carried": [
-  "spx.as_of",
-  "spx.vrp",
-  "spx.skew",
-  "gold.cb_quarter",
-  "btc.as_of"
+  "gold.cb_quarter"
  ],
  "failed_checks": [],
  "takeaway": "Bottom odds are elevated for Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
