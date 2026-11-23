@@ -104,17 +104,28 @@ def build(prev):
     b.step("S&P 500 daily (Yahoo ^GSPC)", spx, "spx", ["as_of", "price", "dma200", "rsi_w", "dd_ath", "trend_state", "ma40w", "close_w", "os_active", "vol26", "analog"], "spx.as_of")
 
     def vix():
-        v = S.fred("VIXCLS", "2019-01-01")
-        v3 = S.fred("VXVCLS", "2025-01-01")
-        lv, l3 = F.last_obs(v), F.last_obs(v3)
-        st["vix_rows"] = [(d, x) for d, x in v if x is not None]
+        # FRED posts VIX a day late; Cboe's own history files are same-day. Merge, newest source wins per date.
+        def merged(fred_id, cboe_id, start):
+            m = {d: x for d, x in S.fred(fred_id, start) if x is not None}
+            try:
+                for d, x in S.cboe_history(cboe_id):
+                    if d >= start:
+                        m[d] = x
+            except Exception as e:  # noqa: BLE001
+                b.log.append({"step": f"Cboe {cboe_id} unavailable, FRED only: {str(e)[:100]}", "ok": False})
+            return sorted(m.items())
+        v = merged("VIXCLS", "VIX", "2019-01-01")
+        v3 = merged("VXVCLS", "VIX3M", "2025-01-01")
+        lv, l3 = v[-1], v3[-1]
+        st["vix_rows"] = v
         R["spx"]["vix_y"] = lv[1]
         R["spx"]["vix"] = lv[1]
+        R["spx"]["vix_as_of"] = lv[0]
         if lv[0] == l3[0]:
             R["spx"]["vix3m"] = l3[1]
         else:
             b.failed.append(f"spx.vix3m (VIX {lv[0]} vs VIX3M {l3[0]})")
-    b.step("VIX and VIX3M (FRED VIXCLS, VXVCLS)", vix, "spx", ["vix", "vix_y", "vix3m"], "spx.vix_y")
+    b.step("VIX and VIX3M (Cboe, FRED)", vix, "spx", ["vix", "vix_y", "vix3m"], "spx.vix_y")
 
     def vrp():
         if "spx_rows" not in st or "vix_rows" not in st:
@@ -323,6 +334,8 @@ def build(prev):
                              ("macro", "oil_yoy", -.8, 3), ("macro", "permits_yoy", -.6, 1), ("macro", "be10", 0, 6), ("macro", "y2", 0, 15), ("macro", "dff", 0, 15),
                              ("macro", "ebp", -2, 5), ("spx", "vol26", .02, 3), ("gold", "vol26", .02, 3), ("btc", "vol26", .02, 3)]:
         b.check(sec, key, lo, hi)
+    if R["spx"].get("vix_as_of") and R["spx"].get("as_of") and R["spx"]["vix_as_of"] < R["spx"]["as_of"]:
+        b.failed.append(f"spx.vix stale (VIX {R['spx']['vix_as_of']} vs S&P {R['spx']['as_of']})")
     for sec, key, tol in (("btc", "price", .15), ("gold", "price", .15), ("spx", "price", .15)):
         b.near_prev(sec, key, tol)
     if R["spx"].get("vix_y") and R["spx"].get("vix3m") and not (.6 <= R["spx"]["vix_y"] / R["spx"]["vix3m"] <= 1.6):
