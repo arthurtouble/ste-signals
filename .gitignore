@@ -1,0 +1,6 @@
+out/
+__pycache__/
+.pytest_cache/
+state/raw_new.json
+node_modules/
+.wrangler/
