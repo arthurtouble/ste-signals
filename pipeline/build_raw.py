@@ -8,10 +8,15 @@ import sys
 import traceback
 from datetime import datetime, timedelta, timezone
 
+from pathlib import Path
+
 import features as F
 import sources as S
 
 TODAY = (datetime.now(timezone.utc) + timedelta(hours=4)).date().isoformat()  # Asia/Dubai
+
+
+STATE = Path(__file__).resolve().parent.parent / "state"
 
 
 class Builder:
@@ -65,8 +70,30 @@ def build(prev):
 
     # ---------------- S&P 500 ----------------
     def spx():
-        rows = S.yahoo_daily("^GSPC", -700000000)
+        # Full history from Yahoo; if Yahoo refuses (it rate-limits cloud runners), extend the stored
+        # history with FRED's official S&P 500 closes. Never estimate a close.
+        hist_path = STATE / "spx_daily.json"
+        stored = json.loads(hist_path.read_text()) if hist_path.exists() else []
+        try:
+            rows = S.yahoo_daily("^GSPC", -700000000)
+            src = "Yahoo ^GSPC"
+        except Exception as e:  # noqa: BLE001
+            if len(stored) < 15000:
+                raise
+            last = stored[-1][0]
+            start = (datetime.fromisoformat(last) - timedelta(days=20)).date().isoformat()
+            tail = [(d, v) for d, v in S.fred("SP500", start) if v is not None]
+            if not tail:
+                raise RuntimeError(f"Yahoo failed ({e}) and FRED SP500 returned nothing")
+            m = {d: v for d, v in stored}
+            for d, v in tail:
+                m[d] = v
+            rows = sorted(m.items())
+            src = "FRED SP500 (Yahoo unavailable)"
+            b.log.append({"step": "S&P 500 fallback: FRED SP500 closes (Yahoo refused: " + str(e)[:100] + ")", "ok": True})
+        hist_path.write_text(json.dumps([[d, round(c, 4)] for d, c in rows], separators=(",", ":")))
         st["spx_rows"] = rows
+        R["spx"]["px_src"] = src
         a = F.analyse(rows, "1950-01-01")
         s = R["spx"]
         s.update({k: a[k] for k in ("rsi_w", "dd_ath", "trend_state", "ma40w", "close_w", "os_active", "vol26", "analog")})
@@ -99,7 +126,10 @@ def build(prev):
     b.step("Variance risk premium", vrp, "spx", ["vrp", "vrp_p80", "rv22"], "spx.vrp")
 
     def skew():
-        rows = S.yahoo_daily("^SKEW", 1700000000)
+        try:
+            rows = S.yahoo_daily("^SKEW", 1700000000)
+        except Exception:  # noqa: BLE001
+            rows = S.cboe_history("SKEW")
         R["spx"]["skew"] = round(rows[-1][1], 2)
     b.step("SKEW (Yahoo)", skew, "spx", ["skew"], "spx.skew")
 
@@ -225,6 +255,8 @@ def build(prev):
         oc["halving_days"] = (datetime.fromisoformat(TODAY) - datetime(2024, 4, 20)).days
         R["btc"].update(oc)
         R["btc"]["chain_src"] = "Coin Metrics"
+        for m in getattr(S.coinmetrics, "missing", []):
+            b.log.append({"step": "Coin Metrics refused " + m[:160], "ok": False})
         # Checkonchain hash ribbon, which the live dashboard used; Coin Metrics stays the fallback
         try:
             t = S.checkonchain("mining/hashribbons/hashribbons_dark.html")

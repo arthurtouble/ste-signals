@@ -8,6 +8,7 @@ import os
 import re
 import struct
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -23,6 +24,15 @@ def get(url, tries=4, pause=2.0, as_json=True, headers=None):
             with urllib.request.urlopen(req, timeout=60) as r:
                 body = r.read().decode("utf-8", "replace")
             return json.loads(body) if as_json else body
+        except urllib.error.HTTPError as e:
+            try:
+                snippet = e.read().decode("utf-8", "replace")[:200]
+            except Exception:  # noqa: BLE001
+                snippet = ""
+            err = f"{e} {snippet}".strip()
+            if 400 <= e.code < 500 and e.code != 429:
+                break  # a client error will not fix itself on retry
+            time.sleep(pause * (a + 1) * (5 if e.code == 429 else 1))
         except Exception as e:  # noqa: BLE001
             err = e
             time.sleep(pause * (a + 1))
@@ -31,8 +41,16 @@ def get(url, tries=4, pause=2.0, as_json=True, headers=None):
 
 # ---------- Yahoo Finance (chart API) ----------
 def yahoo_daily(sym, period1, adjusted=False):
-    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval=1d&period1={period1}&period2=1900000000"
-    j = get(u)
+    j, last = None, None
+    for host in ("query1", "query2"):
+        u = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval=1d&period1={period1}&period2=1900000000"
+        try:
+            j = get(u, tries=2)
+            break
+        except RuntimeError as e:
+            last = e
+    if j is None:
+        raise last
     res = j["chart"]["result"][0]
     ts = res["timestamp"]
     q = res["indicators"]["adjclose"][0]["adjclose"] if adjusted and res["indicators"].get("adjclose") else res["indicators"]["quote"][0]["close"]
@@ -46,6 +64,24 @@ def yahoo_daily(sym, period1, adjusted=False):
     for d, c in out:
         dedup[d] = c
     return sorted(dedup.items())
+
+
+# ---------- Cboe index history (fallback for SKEW) ----------
+def cboe_history(index):
+    body = get(f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{index}_History.csv", as_json=False)
+    out = []
+    for row in csv.reader(io.StringIO(body)):
+        if not row or not re.match(r"\d", row[0]):
+            continue
+        d = row[0].strip()
+        if "/" in d:
+            m, dd, yy = d.split("/")
+            d = f"{yy}-{int(m):02d}-{int(dd):02d}"
+        try:
+            out.append((d, float(row[-1])))
+        except ValueError:
+            continue
+    return sorted(out)
 
 
 # ---------- FRED ----------
@@ -70,6 +106,25 @@ def cftc(code, limit=170):
 
 # ---------- Coin Metrics community API ----------
 def coinmetrics(asset, metrics, start):
+    """Fetches metric by metric, so one metric the free tier refuses does not lose the rest.
+    Returns rows keyed by time; raises only if every metric failed. `_missing` lists refused metrics."""
+    by_t, missing = {}, []
+    for m in metrics:
+        try:
+            for r in _cm_one(asset, m, start):
+                by_t.setdefault(r["time"], {"time": r["time"]})[m] = r.get(m)
+        except RuntimeError as e:
+            missing.append(f"{m}: {e}")
+        time.sleep(0.7)  # community tier: 10 requests per 6 seconds
+    if not by_t:
+        raise RuntimeError("Coin Metrics: " + "; ".join(missing))
+    rows = [by_t[t] for t in sorted(by_t)]
+    coinmetrics.missing = missing
+    return rows
+
+
+def _cm_one(asset, metric, start):
+    metrics = [metric]
     url = (f"https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets={asset}&metrics={','.join(metrics)}"
            f"&frequency=1d&start_time={start}&page_size=10000")
     rows = []
