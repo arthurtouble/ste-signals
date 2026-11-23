@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-23T11:10:01Z",
+ "generated_at": "2026-11-23T12:05:36Z",
  "ok": true,
  "steps": [
   {
@@ -9,8 +9,7 @@
   },
   {
    "step": "VIX and VIX3M (FRED VIXCLS, VXVCLS)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.stlouisfed.org/fred/series/observations: HTTP Error 400: Bad Request"
+   "ok": true
   },
   {
    "step": "Variance risk premium",
@@ -28,13 +27,11 @@
   },
   {
    "step": "Curve, credit, unemployment (FRED)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.stlouisfed.org/fred/series/observations: HTTP Error 400: Bad Request"
+   "ok": true
   },
   {
    "step": "Macro (FRED)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.stlouisfed.org/fred/series/observations: HTTP Error 400: Bad Request"
+   "ok": true
   },
   {
    "step": "Excess bond premium (Federal Reserve)",
@@ -42,18 +39,19 @@
   },
   {
    "step": "Gold spot (Twelve Data XAU/USD)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 401: Unauthorized"
+   "ok": true
   },
   {
    "step": "Silver spot (Twelve Data XAG/USD)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 401: Unauthorized"
+   "ok": true
+  },
+  {
+   "step": "Dollar index fallback: FRED broad dollar index (DTWEXBGS)",
+   "ok": true
   },
   {
    "step": "Gold regime and dollar",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.stlouisfed.org/fred/series/observations: HTTP Error 400: Bad Request"
+   "ok": true
   },
   {
    "step": "Gold positioning (CFTC 088691)",
@@ -74,30 +72,20 @@
   },
   {
    "step": "Megatrend funds (Yahoo)",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 401: Unauthorized"
+   "ok": true
   },
   {
    "step": "Watch signals",
-   "ok": false,
-   "error": "RuntimeError: GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 401: Unauthorized"
+   "ok": true
   }
  ],
  "carried": [
   "spx.as_of",
-  "spx.vix_y",
   "spx.vrp",
   "spx.skew",
-  "spx.curve_as_of",
-  "macro.cpi_as_of",
-  "gold.as_of",
-  "gold.gsr",
-  "gold.disl",
   "gold.cb_quarter",
-  "btc.as_of",
-  "themes.as_of",
-  "watch.as_of"
+  "btc.as_of"
  ],
  "failed_checks": [],
- "takeaway": "Bottom odds are elevated for Nuclear, Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
+ "takeaway": "Bottom odds are elevated for Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
 }
