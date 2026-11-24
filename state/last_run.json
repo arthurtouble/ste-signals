@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-23T16:15:23Z",
+ "generated_at": "2026-11-24T01:52:05Z",
  "ok": true,
  "steps": [
   {
@@ -67,7 +67,7 @@
    "ok": false
   },
   {
-   "step": "Hash ribbon: Checkonchain capitulation/None vs Coin Metrics recovered/89 (Checkonchain used)",
+   "step": "Hash ribbon: Checkonchain recovered/90 vs Coin Metrics recovered/89 (Checkonchain used)",
    "ok": true
   },
   {
@@ -90,6 +90,8 @@
  "carried": [
   "gold.cb_quarter"
  ],
- "failed_checks": [],
- "takeaway": "Bottom odds are elevated for Nuclear, Bitcoin and Robotics; the rest are near normal. No tested top signal is warning."
+ "failed_checks": [
+  "spx.vix3m (VIX 2026-11-20 vs VIX3M 2026-11-23)"
+ ],
+ "takeaway": "Bottom odds are elevated for Bitcoin, Nuclear and Robotics; the rest are near normal. No tested top signal is warning."
 }
