@@ -53,7 +53,9 @@ def slim(rows, raw, log, generated):
             price = raw.get(key, {}).get("price")
         else:
             price = (raw.get("themes", {}).get(key) or {}).get("show_price")
-        a = {"key": key, "name": name, "sub": sub, "price": price, "ma": ma,
+        price_as_of = (raw.get(key, {}) if key in ("btc", "gold", "spx") else (raw.get("themes", {}).get(key) or {})).get("as_of")
+        q = (raw.get("_quotes") or {}).get(key)
+        a = {"key": key, "name": name, "sub": sub, "price": price, "price_as_of": price_as_of, "ma": ma, "quote": q,
              "trend": None if not tr else {"up": tr["status"] == "uptrend", "pct": round((tr["value"] - 1) * 100, 1)},
              "dd": None if dep.get("dd") is None else {"pct": round(dep["dd"] * 100, 1), "basis": dep.get("dd_basis")},
              "bottom": None if not hb else {**{k: hb[k] for k in ("est", "lo", "hi", "base", "horizon", "basis")}, "read": read_of(hb)},
@@ -115,6 +117,8 @@ def main():
         json.dump(status, open(os.path.join(SITE, "status.json"), "w"), indent=1)
         sys.exit(1)
     os.replace(new_raw, os.path.join(STATE, "raw.json"))
+    q, qlog = build_raw.quotes()
+    raw["_quotes"], log = q, log + qlog
     json.dump(sig, open(os.path.join(STATE, "signals.json"), "w"))
     latest = slim(rows, raw, log, generated)
     json.dump(latest, open(os.path.join(SITE, "latest.json"), "w"), separators=(",", ":"))

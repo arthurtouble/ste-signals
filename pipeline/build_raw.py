@@ -19,6 +19,28 @@ TODAY = (datetime.now(timezone.utc) + timedelta(hours=4)).date().isoformat()  # 
 STATE = Path(__file__).resolve().parent.parent / "state"
 
 
+def us_closed(d):
+    """True once the US cash session for date d (YYYY-MM-DD) has closed, so a same-day bar is final."""
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo("America/New_York"))
+    return d < now.date().isoformat() or (d == now.date().isoformat() and (now.hour, now.minute) >= (16, 20))
+
+
+def fmp_merge(rows, symbol, b, label):
+    """Adds FMP's official closes (finished sessions only) on top of rows; newer source wins per date."""
+    if not S.fmp_key() or not rows:
+        return rows, False
+    start = (datetime.fromisoformat(rows[-1][0]) - timedelta(days=20)).date().isoformat()
+    try:
+        tail = [(d, v) for d, v in S.fmp_eod(symbol, start) if us_closed(d)]
+    except Exception as e:  # noqa: BLE001
+        b.log.append({"step": f"FMP {label} unavailable: {str(e)[:120]}", "ok": False})
+        return rows, False
+    m = dict(rows)
+    m.update(tail)
+    return sorted(m.items()), bool(tail) and tail[-1][0] > rows[-1][0]
+
+
 class Builder:
     def __init__(self, prev):
         self.prev = prev or {}
@@ -91,6 +113,9 @@ def build(prev):
             rows = sorted(m.items())
             src = "FRED SP500 (Yahoo unavailable)"
             b.log.append({"step": "S&P 500 fallback: FRED SP500 closes (Yahoo refused: " + str(e)[:100] + ")", "ok": True})
+        rows, newer = fmp_merge(rows, "^GSPC", b, "S&P 500")
+        if newer:
+            src += " + FMP latest close"
         hist_path.write_text(json.dumps([[d, round(c, 4)] for d, c in rows], separators=(",", ":")))
         st["spx_rows"] = rows
         R["spx"]["px_src"] = src
@@ -104,7 +129,8 @@ def build(prev):
     b.step("S&P 500 daily (Yahoo ^GSPC)", spx, "spx", ["as_of", "price", "dma200", "rsi_w", "dd_ath", "trend_state", "ma40w", "close_w", "os_active", "vol26", "analog"], "spx.as_of")
 
     def vix():
-        # FRED posts VIX a day late; Cboe's own history files are same-day. Merge, newest source wins per date.
+        # FRED posts VIX a day late; Cboe's history file is often not updated by the morning run.
+        # FMP (when FMP_API_KEY is set) has the official close the same evening. Merge, newest source wins per date.
         def merged(fred_id, cboe_id, start):
             m = {d: x for d, x in S.fred(fred_id, start) if x is not None}
             try:
@@ -114,7 +140,7 @@ def build(prev):
             except Exception as e:  # noqa: BLE001
                 b.log.append({"step": f"Cboe {cboe_id} unavailable, FRED only: {str(e)[:100]}", "ok": False})
             return sorted(m.items())
-        v = merged("VIXCLS", "VIX", "2019-01-01")
+        v, _ = fmp_merge(merged("VIXCLS", "VIX", "2019-01-01"), "^VIX", b, "VIX")
         v3 = merged("VXVCLS", "VIX3M", "2025-01-01")
         lv, l3 = v[-1], v3[-1]
         st["vix_rows"] = v
@@ -347,6 +373,28 @@ def build(prev):
     if st.get("filled"):
         R["_filled"] = sorted(set(st["filled"]))
     return R, b.log
+
+
+QUOTES = {"spx": ("fmp", "^GSPC"), "gold": ("td", "XAU/USD"), "btc": ("td", "BTC/USD"), "robotics": ("td", "KOID"),
+          "nuclear": ("td", "URNM"), "quantum": ("td", "QTUM"), "biotech": ("td", "XBI")}
+
+
+def quotes():
+    """Display only, never an engine input: the latest price with the source's own 1-day change and date."""
+    out, log = {}, []
+    for key, (src, sym) in QUOTES.items():
+        try:
+            if src == "fmp":
+                if not S.fmp_key():
+                    raise RuntimeError("FMP_API_KEY not set")
+                out[key] = S.fmp_quote(sym)
+            else:
+                out[key] = S.twelvedata_quote(sym)
+            out[key]["sym"] = sym
+        except Exception as e:  # noqa: BLE001
+            log.append({"step": f"Latest quote {sym} unavailable: {str(e)[:120]}", "ok": False})
+    log.append({"step": f"Latest quotes ({len(out)} of {len(QUOTES)})", "ok": len(out) == len(QUOTES)})
+    return out, log
 
 
 if __name__ == "__main__":

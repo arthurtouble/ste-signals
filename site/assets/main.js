@@ -26,7 +26,16 @@
   function card(a) {
     var c = el('div', 'card');
     var h = el('div', 'ac-h'); var n = el('div'); n.appendChild(el('span', 'ac-n', a.name)); if (a.sub) n.appendChild(el('span', 'cap', '  ' + a.sub)); h.appendChild(n);
-    var meta = el('div', 'cap'); meta.appendChild(document.createTextNode(fmtPrice(a)));
+    var meta = el('div', 'cap');
+    var q = a.quote, day = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}) : ''; };
+    if (q) {
+      meta.appendChild(document.createTextNode(fmtPrice({key: a.key, price: q.price}) + ' '));
+      var ch = el('span', null, (q.chg_pct >= 0 ? '▲ ' : '▼ ') + Math.abs(q.chg_pct).toFixed(2) + '% on day'); ch.style.color = q.chg_pct >= 0 ? 'var(--ok)' : 'var(--bad)'; meta.appendChild(ch);
+      meta.appendChild(document.createTextNode(' · ' + day(q.as_of)));
+      meta.title = 'Latest price and 1-day change from ' + q.src + ' (' + q.sym + '). Signals use closes to ' + day(a.price_as_of) + '.';
+    } else {
+      meta.appendChild(document.createTextNode(fmtPrice(a) + (a.price_as_of ? ' · close ' + day(a.price_as_of) : '')));
+    }
     if (a.trend) { meta.appendChild(document.createTextNode(' · ')); var t = el('span', null, (a.trend.up ? '▲ ' : '▼ ') + Math.abs(a.trend.pct).toFixed(0) + '% ' + (a.trend.up ? 'above' : 'below') + ' ' + a.ma + ' avg'); t.style.color = a.trend.up ? 'var(--ok)' : 'var(--bad)'; meta.appendChild(t); }
     if (a.dd) meta.appendChild(document.createTextNode(' · ' + Math.round(a.dd.pct) + '% from ' + a.dd.basis));
     h.appendChild(meta); c.appendChild(h);
@@ -50,7 +59,7 @@
   fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
     var t = new Date(L.generated_at);
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ' · market data to ' + L.latest_market_data + (L.data_notes.carried.length || L.data_notes.failed.length ? ' · some inputs carried forward (see evidence page)' : '');
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ' · prices dated on each card' + (L.data_notes.carried.length || L.data_notes.failed.length ? ' · some inputs carried forward (see evidence page)' : '');
     var A = L.assets;
     var elev = A.filter(function (a) { return a.bottom && a.bottom.est - a.bottom.base >= 0.095; });
     $('k-bot').textContent = elev.length + ' of ' + A.filter(function (a) { return a.bottom; }).length; if (elev.length) $('k-bot').style.color = 'var(--ok)';

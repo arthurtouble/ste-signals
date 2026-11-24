@@ -154,6 +154,46 @@ def twelvedata(symbol, outputsize=5000, interval="1day", end_date=None):
     return [(v["datetime"][:10], float(v["close"])) for v in j["values"]]
 
 
+def twelvedata_quote(symbol):
+    """Latest quote with the source's own previous close and % change (not computed from a stored price)."""
+    key = os.environ["TWELVEDATA_API_KEY"]
+    wait = 8.5 - (time.time() - _last_td[0])
+    if wait > 0:
+        time.sleep(wait)
+    j = get("https://api.twelvedata.com/quote?" + urllib.parse.urlencode({"symbol": symbol, "apikey": key}))
+    _last_td[0] = time.time()
+    if j.get("status") == "error":
+        raise RuntimeError(f"Twelve Data quote {symbol}: {j.get('message')}")
+    return {"price": float(j["close"]), "prev_close": float(j["previous_close"]), "chg_pct": float(j["percent_change"]),
+            "as_of": str(j["datetime"])[:10], "open": bool(j.get("is_market_open")), "src": "Twelve Data"}
+
+
+# ---------- Financial Modeling Prep (optional key FMP_API_KEY) ----------
+def fmp_key():
+    return os.environ.get("FMP_API_KEY") or None
+
+
+def fmp_eod(symbol, start):
+    """Official daily closes, e.g. ^GSPC or ^VIX. FMP posts the US close the same evening."""
+    j = get("https://financialmodelingprep.com/stable/historical-price-eod/light?" +
+            urllib.parse.urlencode({"symbol": symbol, "from": start, "apikey": fmp_key()}))
+    if not isinstance(j, list):
+        raise RuntimeError(f"FMP {symbol}: {str(j)[:150]}")
+    return sorted((r["date"][:10], float(r["price"])) for r in j if r.get("price") is not None)
+
+
+def fmp_quote(symbol):
+    j = get("https://financialmodelingprep.com/stable/quote?" + urllib.parse.urlencode({"symbol": symbol, "apikey": fmp_key()}))
+    if not isinstance(j, list) or not j:
+        raise RuntimeError(f"FMP quote {symbol}: {str(j)[:150]}")
+    q = j[0]
+    from datetime import datetime, timezone  # noqa: PLC0415
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+    d = datetime.fromtimestamp(int(q["timestamp"]), timezone.utc).astimezone(ZoneInfo("America/New_York")).date().isoformat()
+    return {"price": float(q["price"]), "prev_close": float(q["previousClose"]), "chg_pct": float(q["changePercentage"]),
+            "as_of": d, "src": "FMP"}
+
+
 # ---------- Checkonchain chart pages (Plotly HTML) ----------
 def _decode(arr):
     if isinstance(arr, dict) and "bdata" in arr:
