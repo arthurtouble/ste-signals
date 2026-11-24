@@ -9,6 +9,7 @@ Public site for the Top & Bottom Signals odds. Twice daily a GitHub Action fetch
 - `pipeline/run.py` — fetch → engine → `site/data/latest.json`, `datastatus.json`, `status.json`; appends `state/odds_history.csv`.
 - `site/` — static site (no build step): `index.html` (odds) and `evidence.html` (tests and data status).
 - Public address: https://ste.fund/signals/ via the `ste-fund-router` Worker (strips `/signals`, proxies to the ste-signals Worker). Pages and scripts must use relative URLs (`assets/…`, `data/…`, `evidence`), never `/…`; `tests/test_site_paths.py` enforces this and the workflow checks both addresses after each deploy.
+- Freshness: Yahoo rate-limits GitHub runners and FRED posts a day late, so the latest S&P 500 and VIX closes come from FMP (`FMP_API_KEY`); without that key the site runs a trading day behind. Each card's price and 1-day change come from the source's own quote (FMP for the S&P, Twelve Data for the rest): display only, never an engine input.
 - Secrets (GitHub Actions): `FRED_API_KEY`, `TWELVEDATA_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, optional `FMP_API_KEY`.
 
 Descriptive readings, not investment advice.
