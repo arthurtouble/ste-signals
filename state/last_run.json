@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-24T04:57:59Z",
+ "generated_at": "2026-11-24T12:52:49Z",
  "ok": true,
  "steps": [
   {
@@ -65,6 +65,10 @@
   {
    "step": "Coin Metrics refused CapRealUSD: GET failed after 4 tries: https://community-api.coinmetrics.io/v4/timeseries/asset-metrics: HTTP Error 403: Forbidden {\"error\":{\"type\":\"forbidden\",\"",
    "ok": false
+  },
+  {
+   "step": "Hash ribbon: Checkonchain capitulation/None vs Coin Metrics recovered/90 (Checkonchain used)",
+   "ok": true
   },
   {
    "step": "Bitcoin on-chain (Coin Metrics)",
