@@ -585,7 +585,7 @@
   var UNUSUAL = 0.1;
   function crossCard(X) {
     var c = el('div', 'card wide cross');
-    c.appendChild(lab('Markets', 'Level: latest close. Changes over 1 week, 1 month and 1 year: percent for prices, basis points for yields and spreads, points for the VIX. A dot marks a 1-month move bigger than 90% of 1-month moves over the past 10 years. Range: where today sits between the low and the high, over 52 weeks for prices and 10 years for yields, spreads, the dollar, the VIX and oil. Sources: FRED, Twelve Data and the S&P 500 closes used for the odds.'));
+    c.appendChild(lab('Markets', 'Level: latest close. Changes over 1 week, 1 month and 1 year: percent for prices, basis points for yields and spreads, points for the VIX. A dot marks a 1-month move bigger than 90% of 1-month moves over the past 10 years. Range: where today sits between the low and the high, over 52 weeks for prices and 10 years for yields, spreads, the dollar, the VIX and oil (3 years for the high-yield spread, all FRED publishes). Sources: FRED, Twelve Data and the S&P 500 closes used for the odds.'));
     var tw = el('div', 'tw'), t = el('table', 'xt');
     t.innerHTML = '<thead><tr><th>Market</th><th class="r">Level</th><th class="r desk">1 week</th><th class="r">1 month</th><th class="r">1 year</th><th class="desk">Range</th><th class="desk">Past year</th></tr></thead>';
     var tb = el('tbody');
@@ -600,7 +600,7 @@
       tr.appendChild(el('td', 'num', crossChg(r, r.y1)));
       var rg = el('td', 'desk'), bar = el('div', 'rng'), dot = el('i');
       var pos = r.hi > r.lo ? (r.value - r.lo) / (r.hi - r.lo) : 0.5; dot.style.left = (100 * pos) + '%'; bar.appendChild(dot); rg.appendChild(bar);
-      rg.dataset.tip = (r.window === 1 ? '52-week' : r.window + '-year') + ' range: low ' + crossFmt(r, r.lo) + ', high ' + crossFmt(r, r.hi) + '. Today is above ' + Math.round(100 * r.pctile) + '% of daily closes since ' + day(r.from) + '.';
+      var yrs = Math.round((Date.parse(r.as_of) - Date.parse(r.from)) / 3.156e10); rg.dataset.tip = (yrs <= 1 ? '52-week' : yrs + '-year') + ' range: low ' + crossFmt(r, r.lo) + ', high ' + crossFmt(r, r.hi) + '. Today is above ' + Math.round(100 * r.pctile) + '% of daily closes since ' + day(r.from) + '.';
       tr.appendChild(rg);
       var sk = el('td', 'desk skc'); if (r.spark && r.spark.length > 1) sk.appendChild(spark(r.spark, {h: 26, label: function (q) { return day(q[0]) + ': ' + crossFmt(r, q[1]); }})); tr.appendChild(sk);
       tb.appendChild(tr);
