@@ -1045,66 +1045,6 @@ def stock_bond(days=126):
     return out
 
 
-# ---------------------------------------------------------------- tripwires: how far each written rule is from switching
-def _sd_spark(i):
-    sk = [r for r in (i or {}).get("spark") or [] if r[1] is not None]
-    if len(sk) < 20:
-        return None
-    step = 13 if i.get("freq") in ("d", "w") else 3 if i.get("freq") == "m" else 1
-    ch = [sk[k][1] - sk[k - step][1] for k in range(step, len(sk))]
-    if len(ch) < 10:
-        return None
-    mu = sum(ch) / len(ch)
-    return math.sqrt(sum((x - mu) ** 2 for x in ch) / len(ch))
-
-
-def tripwires(by, sp, vix):
-    """One row per written threshold: the reading now, the line, and the gap in units of a typical 3-month move."""
-    rows = []
-    cross = {r["key"]: r for r in ((sp.get("cross") or {}).get("rows") or [])}
-
-    def add(key, name, now, line, above, unit, sd, means, src):
-        if now is None:
-            return
-        crossed = now >= line if above else now <= line
-        gap = abs(line - now)
-        rows.append({"key": key, "name": name, "now": r2(now, 3), "line": line, "above": above, "unit": unit, "crossed": crossed,
-                     "gap": r2(gap, 3), "moves": r2(gap / sd, 2) if sd else None, "means": means, "src": src})
-
-    from macro import RULES  # noqa: PLC0415
-    for r in ((sp.get("ladder") or {}).get("rows") or []):
-        if not r.get("next"):
-            continue
-        sd = (cross.get(r["key"]) or {}).get("sd3m")
-        gap_pct = 100 * (1 - r["next"]["level"] / r["close"])
-        rows.append({"key": "ladder_" + r["key"], "name": f"Dip rule: {r['name'].split(' (')[0]} {r['next']['fall']}% below its high",
-                     "now": r2(r["dd"], 2), "line": -r["next"]["fall"], "above": False, "unit": "%", "crossed": False,
-                     "gap": r2(gap_pct, 2), "moves": r2(gap_pct / sd, 2) if sd else None, "level": r["next"]["level"],
-                     "means": f"Invest {r['next']['deploy']}% of the buffer.", "src": "Dip rule"})
-    add("vix", "VIX at 30", vix, 30, True, "pts", (cross.get("vix") or {}).get("sd3m"), "Financial stress: our stress rule switches on.", "Stress rule")
-    hy = by.get("hy") or {}
-    add("hy", "High-yield spread at 6%", hy.get("value"), 6, True, "%", _sd_spark(hy), "Financial stress: our stress rule switches on.", "Stress rule")
-    fsi = by.get("stlfsi") or {}
-    add("stlfsi", "St. Louis Fed financial stress index at 1", fsi.get("value"), 1, True, "", _sd_spark(fsi), "Financial stress: our stress rule switches on.", "Stress rule")
-    sahm = by.get("sahm") or {}
-    add("sahm", "Sahm rule at 0.5", sahm.get("value"), 0.5, True, "pts", _sd_spark(sahm), "Growth label turns to recession warning.", "Growth rule")
-    core = by.get("core_pce") or {}
-    add("core35", "Core PCE inflation at 3.5%", core.get("value"), 3.5, True, "%", _sd_spark(core), "Regime turns to inflation crisis risk.", "Regime rule")
-    add("core3", "Core PCE inflation at 3%", core.get("value"), 3.0, True, "%", _sd_spark(core),
-        "Above it, a sell-off counts as an inflation sell-off and the Fed has less room to rescue, so we deploy more gradually.", "Sell-off rule")
-    cpi = by.get("cpi") or {}
-    add("cpi5", "CPI inflation at 5%", cpi.get("value"), 5, True, "%", _sd_spark(cpi), "Regime turns to inflation crisis risk.", "Regime rule")
-    sb = by.get("stock_bond") or {}
-    add("stock_bond", "Stocks and bonds moving together", sb.get("value"), 0, True, "", _sd_spark(sb),
-        "Bonds stop cushioning a stock fall, which is when scarce assets matter most.", "Context, not a rule")
-    rows.sort(key=lambda r: (not r["crossed"], r["moves"] if r["moves"] is not None else 99))
-    return rows
-
-
-SPECIALS = [("regime", sp_regime), ("fed", sp_fed), ("statement", sp_statement), ("calendar", sp_calendar), ("feeds", sp_feeds),
-            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units), ("cross", sp_cross), ("treasury", sp_treasury)]
-
-
 # ---------------------------------------------------------------- quick look: labels from the written rules, then plain sentences
 def v(by, k):
     x = by.get(k) or {}
@@ -1205,7 +1145,7 @@ def quick_look(by, sp, RULES):
     if ir is not None:
         ins.append(f"Interest takes {fmt(ir, 0)} of federal tax receipts" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
     if spx:
-        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). Our dip rule says {spx['deploy']}% of the buffer should be invested.")
+        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). STE's playbook starts adding to stocks at a 10% fall.")
     sg = by.get("spx_gold") or {}
     if sg.get("value") is not None and sg.get("year_ago"):
         ch = 100 * (sg["value"] / sg["year_ago"] - 1)

@@ -254,3 +254,8 @@ nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
   nav.top .navr { width: 100%; justify-content: flex-start; order: 2; }
 }
 .tripc:not(.open) .wires li.more { display: none; }
+
+.wires li.on.bottom .wn { color: var(--ok); font-weight: 700; }
+.wires li.on.top .wn { color: var(--bad); font-weight: 700; }
+.grid.ahead2 { margin-top: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .grid.ahead2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }

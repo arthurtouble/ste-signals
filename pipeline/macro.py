@@ -421,7 +421,7 @@ def summarize(spec, rows):
 
 HIST = os.path.join(STATE, "macro_look_history.json")
 TRACK = [("state", "Regime"), ("inflation", "Inflation"), ("inflation_dir", "Inflation direction"), ("policy", "Policy stance"),
-         ("fed_move", "The Fed"), ("growth", "Growth"), ("stress", "Financial stress"), ("selloff", "Sell-off"), ("deploy", "Dip rule")]
+         ("fed_move", "The Fed"), ("growth", "Growth"), ("stress", "Financial stress"), ("selloff", "Sell-off"), ("fall", "S&P 500 from its high")]
 
 
 def snapshot(look, specials):
@@ -429,7 +429,14 @@ def snapshot(look, specials):
     spx = next((r for r in ((specials.get("ladder") or {}).get("rows") or []) if r["key"] == "spx"), None)
     return {"state": p.get("state"), "inflation": p.get("inflation"), "inflation_dir": p.get("inflation_dir"), "policy": p.get("policy"),
             "fed_move": p.get("fed_move"), "growth": p.get("growth"), "stress": "on" if p.get("stress") else "off",
-            "selloff": (p.get("selloff") or {}).get("label") or "none", "deploy": f"{spx['deploy']}% of the buffer" if spx else None}
+            "selloff": (p.get("selloff") or {}).get("label") or "none", "fall": fall_band(spx["dd"]) if spx else None}
+
+
+def fall_band(dd):
+    for lim in (40, 30, 20, 10):
+        if -dd >= lim:
+            return f"{lim}% or more below"
+    return "less than 10% below"
 
 
 def remember(look, specials):
@@ -501,8 +508,6 @@ def main():
     try:
         look = X.quick_look(by, specials, RULES)
         log("quick look")
-        look["tripwires"] = X.tripwires(by, specials, look["pieces"].get("vix"))
-        log("tripwires")
         look["changes"] = remember(look, specials)
         log("what changed")
     except Exception as e:  # noqa: BLE001
