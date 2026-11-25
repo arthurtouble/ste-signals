@@ -434,7 +434,25 @@ def summarize(spec, rows):
     lag = {"q": 120, "m": 45}.get(spec["freq"], 0)  # monthly/quarterly data are dated by reference period
     return {"value": sig(v, 6), "date": d, "prev": sig(prev[1], 6) if prev else None, "prev_date": prev[0] if prev else None,
             "year_ago": sig(ya[1], 6) if ya else None, "spark": spark(rows, spec["freq"]),
-            "status": "stale" if age > FRESH[spec["freq"]] + lag else "ok"}
+            "status": "stale" if age > FRESH[spec["freq"]] + lag else "ok", "checks": sanity(rows)}
+
+
+def sanity(rows):
+    """Automatic checks on the latest value against the series' own history. A flag never changes the value:
+    the page shows it with a warning and keeps it out of the biggest moves until someone looks."""
+    out = []
+    if len(rows) < 30:
+        return out
+    hist, v = [x for _, x in rows[:-1]], rows[-1][1]
+    steps = [abs(b - a) for a, b in zip(hist, hist[1:])]
+    big = max(steps) if steps else 0
+    if big and abs(v - hist[-1]) > 1.5 * big:
+        out.append("jump: the latest change is more than 1.5 times the largest change in its history")
+    lo, hi = min(hist), max(hist)
+    pad = 0.5 * (hi - lo)
+    if hi > lo and (v < lo - pad or v > hi + pad):
+        out.append("range: the latest value is far outside its historical range")
+    return out
 
 
 HIST = os.path.join(STATE, "macro_look_history.json")
