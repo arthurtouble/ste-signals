@@ -1045,6 +1045,10 @@ def stock_bond(days=126):
     return out
 
 
+SPECIALS = [("regime", sp_regime), ("fed", sp_fed), ("statement", sp_statement), ("calendar", sp_calendar), ("feeds", sp_feeds),
+            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units), ("cross", sp_cross), ("treasury", sp_treasury)]
+
+
 # ---------------------------------------------------------------- quick look: labels from the written rules, then plain sentences
 def v(by, k):
     x = by.get(k) or {}
