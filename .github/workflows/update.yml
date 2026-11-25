@@ -76,10 +76,24 @@ jobs:
           git add state site/data
           if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
           git commit -m "Data update $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
+          # Another run may have pushed data while this one ran. Every data file is rebuilt from scratch on each run,
+          # so on a conflict this run's newer files win (-X theirs keeps the commit being replayed). Fail loudly
+          # rather than leave conflict markers in the files that get deployed.
+          for i in 1 2 3; do
+            git fetch origin main
+            if git rebase -X theirs origin/main; then git push && exit 0; else git rebase --abort || true; fi
+            sleep 5
+          done
+          echo "::error::could not save the data to main"; exit 1
+
+      - name: Check the site data before deploying
+        id: datacheck
+        run: |
+          for f in site/data/*.json; do python -c "import json,sys;json.load(open(sys.argv[1]))" "$f" || { echo "::error::$f is not valid JSON"; exit 1; }; done
+          if grep -rlE '^(<<<<<<<|>>>>>>>) ' site state; then echo "::error::conflict markers in the files above"; exit 1; fi
 
       - name: Deploy to Cloudflare Workers
-        if: steps.run.outcome == 'success' || steps.mode.outputs.mode == 'site'
+        if: steps.datacheck.outcome == 'success' && (steps.run.outcome == 'success' || steps.mode.outputs.mode == 'site')
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
