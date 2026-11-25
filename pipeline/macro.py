@@ -69,14 +69,32 @@ def at_or_before(rows, d, tol_days=None):
     return best
 
 
+FILLED = set()  # months filled for the indicator being built, e.g. "2025-10" (no CPI was published that month)
+
+
+def month_at(idx, ym):
+    """Value for month ym; a single missing month is filled with the geometric mean of its neighbours and
+    recorded, the same rule as the main pipeline (features.Monthly)."""
+    if ym in idx:
+        return idx[ym]
+    y, m = int(ym[:4]), int(ym[5:7])
+    p = idx.get(f"{y if m > 1 else y - 1:04d}-{m - 1 if m > 1 else 12:02d}")
+    n = idx.get(f"{y if m < 12 else y + 1:04d}-{m + 1 if m < 12 else 1:02d}")
+    if p and n:
+        FILLED.add(ym)
+        return math.sqrt(p * n)
+    return None
+
+
 def yoy(rows, periods=None, days=365):
-    """Percent change on a year earlier, for each observation. Monthly/quarterly use the same month a year back."""
+    """Percent change on a year earlier, for each observation. Monthly series use the same month a year back."""
     out = []
     idx = {r[0][:7]: r[1] for r in rows}
+    first = min(idx) if idx else None
     for d, v in rows:
         if periods == "m":
             y = f"{int(d[:4]) - 1}{d[4:7]}"
-            p = idx.get(y)
+            p = month_at(idx, y) if first and y > first else None
         else:
             b = at_or_before(rows, D(d) - timedelta(days=days), tol_days=10)
             p = b[1] if b else None
@@ -93,7 +111,8 @@ def ann(rows, months=3):
         y, m = int(d[:4]), int(d[5:7]) - months
         while m <= 0:
             y, m = y - 1, m + 12
-        p = idx.get(f"{y:04d}-{m:02d}")
+        k = f"{y:04d}-{m:02d}"
+        p = month_at(idx, k) if k > min(idx) else None
         if p:
             out.append((d, 100 * ((v / p) ** (12 / months) - 1)))
     return out
@@ -276,7 +295,7 @@ ind("money", "A", "bank_credit", "Bank credit, yearly growth", "Banks creating m
 ind("money", "A", "net_liq", "Fed net liquidity", "Fed balance sheet minus the Treasury's cash account minus reverse repos, in trillions. A rule of thumb, not a tested signal.", T_FED,
     "Federal Reserve via FRED (WALCL, WTREGEN, RRPONTSYD)", FREDURL + "WALCL", "$tn", "w", lambda: X.net_liquidity(fred), dec=2)
 ind("money", "A", "reserves", "Bank reserves at the Fed", "Cash banks hold at the Fed, in trillions. Too low and money markets seize up, as in 2019.", T_FED,
-    "Federal Reserve via FRED (WRESBAL)", FREDURL + "WRESBAL", "$tn", "w", lambda: [(d, v / 1000) for d, v in fred("WRESBAL", "2008-01-01")], dec=2)
+    "Federal Reserve via FRED (WRESBAL)", FREDURL + "WRESBAL", "$tn", "w", lambda: [(d, v / 1e6) for d, v in fred("WRESBAL", "2008-01-01")], dec=2)
 ind("money", "B", "sloos", "Banks tightening loan standards", "Net share of banks making business loans harder to get. Usually turns before credit does.", T_MONEY,
     "Fed loan officer survey via FRED (DRTSCILM)", FREDURL + "DRTSCILM", "%", "q", lambda: fred("DRTSCILM", "1990-01-01"), dec=1, better="low")
 ind("money", "B", "discount", "Fed emergency lending to banks", "Primary credit (discount window), in billions. A jump marks a rescue in progress.", T_GOV,
@@ -293,7 +312,7 @@ ind("money", "B", "ebp", "Excess bond premium", "Fed measure of credit-market fe
 ind("money", "C", "dsr", "Household debt service", "Share of household income going to debt payments.", T_MONEY, "Federal Reserve via FRED (TDSP)", FREDURL + "TDSP",
     "%", "q", lambda: fred("TDSP", "1980-01-01"), better="low")
 ind("money", "C", "corp_debt", "Business debt to GDP", "Debt of non-financial companies as a share of the economy.", T_MONEY, "Federal Reserve Z.1 via FRED (BCNSDODNS, GDP)",
-    FREDURL + "BCNSDODNS", "%", "q", lambda: combine(fred("BCNSDODNS", "1980-01-01"), fred("GDP", "1980-01-01"), lambda a, b: 100 * a / b, 100))
+    FREDURL + "BCNSDODNS", "%", "q", lambda: combine(fred("BCNSDODNS", "1980-01-01"), fred("GDP", "1980-01-01"), lambda a, b: 100 * a / 1000 / b, 100))
 
 # Government debt and repression
 ind("debt", "A", "real_tbill", "Real T-bill rate", "3-month Treasury bill yield minus CPI inflation. Below zero: cash loses to prices.", T_REPR,
@@ -301,7 +320,7 @@ ind("debt", "A", "real_tbill", "Real T-bill rate", "3-month Treasury bill yield 
     lambda: combine(monthly_avg(fred("DTB3", "1990-01-01")), yoy(fred("CPIAUCSL", "1990-01-01"), "m"), lambda a, b: a - b, 5), dec=2, better="high")
 ind("debt", "A", "real10", "Real 10-year yield", "What a 10-year inflation-linked bond pays above inflation.", T_REPR, "Treasury via FRED (DFII10)", FREDURL + "DFII10", "%", "d",
     lambda: fred("DFII10", "2003-01-01"), dec=2)
-ind("debt", "A", "interest_receipts", "Interest as a share of federal revenue", "How much of every tax dollar goes to interest.", T_INF,
+ind("debt", "A", "interest_receipts", "Interest as a share of federal tax receipts", "How much of every federal tax dollar goes to interest.", T_INF,
     "BEA via FRED (A091RC1Q027SBEA, W006RC1Q027SBEA)", FREDURL + "A091RC1Q027SBEA", "%", "q",
     lambda: combine(fred("A091RC1Q027SBEA", "1960-01-01"), fred("W006RC1Q027SBEA", "1960-01-01"), lambda a, b: 100 * a / b, 100), better="low")
 ind("debt", "A", "interest_defense", "Interest vs defense spending", "Federal interest paid divided by national defense spending. Above 1: more on interest than the military.", T_INF,
@@ -323,8 +342,8 @@ ind("debt", "B", "avg_rate_gap", "Average rate on the debt minus inflation", "Wh
 ind("debt", "B", "term_premium", "10-year term premium", "Extra yield investors demand to lock money up for 10 years. Rising: lenders are nervous about long-term debt.", T_INF,
     "Kim-Wright model via FRED (THREEFYTP10)", FREDURL + "THREEFYTP10", "%", "d", lambda: fred("THREEFYTP10", "1990-01-01"), dec=2)
 ind("debt", "B", "fed_share", "Fed's share of public debt", "Treasuries held by the Fed as a share of debt held by the public.", T_FED,
-    "Federal Reserve and Treasury via FRED (TREAST, FYGFDPUN)", FREDURL + "TREAST", "%", "w",
-    lambda: combine(fred("TREAST", "2003-01-01"), fred("FYGFDPUN", "2003-01-01"), lambda a, b: 100 * a / b, 200))
+    "Federal Reserve via FRED (TREAST) and Treasury Fiscal Data", FREDURL + "TREAST", "%", "w",
+    lambda: X.fed_share(fred))
 ind("debt", "C", "auction", "10-year auction demand", "Bid-to-cover at the latest 10-year Treasury auction. Lower means weaker demand.", T_INF,
     "US Treasury Fiscal Data (auctions)", "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/", "x", "m", lambda: X.auctions(), dec=2, better="high")
 ind("debt", "C", "stables", "Stablecoin supply", "Dollar stablecoins outstanding, in billions. The 2025 US law makes them hold cash and T-bills, so growth is new demand for government debt.", T_INF,
@@ -334,7 +353,7 @@ ind("debt", "C", "stables", "Stablecoin supply", "Dollar stablecoins outstanding
 ind("scarce", "A", "spx_gold", "S&P 500 priced in gold", "Stock index divided by the gold price (price only, no dividends). Falling: stocks are losing to gold.", T_UNIT,
     "FMP / FRED S&P 500 and Twelve Data gold", "https://ste.fund/foundations/#our-playbook", "oz", "d", lambda: X.ratio("spx", "gold"), dec=2)
 ind("scarce", "A", "gold", "Gold price", "Spot gold in dollars per ounce.", T_CB, "Twelve Data (XAU/USD)", "https://twelvedata.com", "$", "d", lambda: X.px("gold"), dec=0)
-ind("scarce", "B", "homes_gold", "US homes priced in gold", "Case-Shiller home price index divided by the gold price.", T_UNIT, "S&P Case-Shiller via FRED and Twelve Data gold",
+ind("scarce", "B", "homes_gold", "US homes priced in gold", "Case-Shiller home price index divided by the gold price (index points per ounce).", T_UNIT, "S&P Case-Shiller via FRED and Twelve Data gold",
     FREDURL + "CSUSHPINSA", "index", "m", lambda: X.homes_gold(fred), dec=3)
 ind("scarce", "B", "btc_gold", "Bitcoin priced in gold", "Ounces of gold per bitcoin.", T_UNIT, "Twelve Data (BTC/USD, XAU/USD)", "https://twelvedata.com", "oz", "d",
     lambda: X.ratio("btc", "gold"), dec=1)
@@ -363,13 +382,13 @@ ind("global", "C", "gpr", "Geopolitical risk", "Caldara-Iacoviello index of war 
 
 # Playbook context
 ind("playbook", "C", "cape", "Shiller CAPE", "Price divided by 10 years of average earnings, after inflation. Context only: we don't time the market.", T_UNIT,
-    "Robert Shiller", "https://shillerdata.com/", "x", "m", lambda: X.cape()[0], dec=1)
+    "Robert Shiller (calculated from his price, earnings and CPI columns)", "https://shillerdata.com/", "x", "m", lambda: X.cape(), dec=1)
 ind("playbook", "C", "ecy", "Excess CAPE yield", "Stock earnings yield (1 / CAPE) minus the real 10-year yield. Lower means stocks pay less over bonds.", T_UNIT,
-    "Robert Shiller", "https://shillerdata.com/", "%", "m", lambda: X.cape()[1], dec=2, better="high")
+    "Robert Shiller and FRED (DFII10)", "https://shillerdata.com/", "%", "m", lambda: X.ecy(fred), dec=2, better="high")
 
 
 # ---------------------------------------------------------------- build
-FRESH = {"d": 7, "w": 16, "m": 75, "q": 200}
+FRESH = {"d": 10, "w": 16, "m": 75, "q": 200}
 
 
 def summarize(spec, rows):
@@ -400,8 +419,12 @@ def main():
     for spec in CAT:
         meta = {k: spec[k] for k in ("group", "pri", "id", "name", "what", "thesis", "src", "url", "unit", "freq", "dec", "better", "note")}
         try:
+            FILLED.clear()
             rows = spec["fn"]()
-            inds.append({**meta, **summarize(spec, rows)})
+            got = summarize(spec, rows)
+            if FILLED:
+                got["filled"] = sorted(FILLED)
+            inds.append({**meta, **got})
             log(spec["id"])
         except Exception as e:  # noqa: BLE001
             log(spec["id"], False, e)

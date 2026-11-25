@@ -182,6 +182,9 @@ def fd(path, size=100, sort="-record_date", extra=""):
     return j["data"]
 
 
+_dp = None
+
+
 def debt_penny():
     rows = fd("v2/accounting/od/debt_to_penny", 3000)
     return sorted((r["record_date"], float(r["tot_pub_debt_out_amt"]) / 1e12) for r in rows)
@@ -256,7 +259,8 @@ _cape = None
 
 
 def cape():
-    """Shiller ie_data.xls, sheet Data: monthly CAPE and the excess CAPE yield, both as Shiller publishes them."""
+    """Shiller CAPE from ie_data.xls: real price over the 10-year average of real earnings, computed from the
+    P, E and CPI columns so it doesn't depend on where the sheet puts its CAPE column."""
     global _cape
     if _cape:
         return _cape
@@ -266,11 +270,10 @@ def cape():
         raise RuntimeError("Shiller data link not found")
     wb = _xls_rows("https:" + html.unescape(m.group(1)))
     sh = wb.sheet_by_name("Data")
-    hr = next(i for i in range(15) if "CAPE" in [str(c.value).strip() for c in sh.row(i)])
+    hr = next(i for i in range(15) if {"P", "E", "CPI"} <= {str(c.value).strip() for c in sh.row(i)})
     head = [str(c.value).strip() for c in sh.row(hr)]
-    ic = head.index("CAPE")
-    iy = next((i for i, h in enumerate(head) if h.lower().startswith("excess cape yield")), None)
-    c1, c2 = [], []
+    ip, ie, ic = head.index("P"), head.index("E"), head.index("CPI")
+    rows = []
     for i in range(hr + 1, sh.nrows):
         dv = sh.cell(i, 0).value
         if not isinstance(dv, float):
@@ -278,16 +281,44 @@ def cape():
         y, mo = int(dv), int(round((dv - int(dv)) * 100))
         if not 1 <= mo <= 12:
             continue
-        d = f"{y:04d}-{mo:02d}-01"
-        v = sh.cell(i, ic).value
-        if isinstance(v, float):
-            c1.append((d, v))
-        if iy is not None and isinstance(sh.cell(i, iy).value, float):
-            c2.append((d, 100 * sh.cell(i, iy).value))
-    if not c1:
+        p, e, c = sh.cell(i, ip).value, sh.cell(i, ie).value, sh.cell(i, ic).value
+        rows.append((f"{y:04d}-{mo:02d}-01", p if isinstance(p, float) else None, e if isinstance(e, float) else None, c if isinstance(c, float) else None))
+    cpi_now = next(c for _, _, _, c in reversed(rows) if c)
+    out = []
+    for k in range(119, len(rows)):
+        d, p, _, c = rows[k]
+        win = rows[k - 119:k + 1]
+        if not (p and c) or any(not (w[2] and w[3]) for w in win):
+            continue
+        avg_e = sum(w[2] * cpi_now / w[3] for w in win) / 120
+        out.append((d, (p * cpi_now / c) / avg_e))
+    if not out:
         raise RuntimeError("Shiller: no CAPE rows")
-    _cape = (c1, c2)
-    return _cape
+    _cape = out
+    return out
+
+
+def ecy(fred):
+    c = cape()
+    ry = fred("DFII10", "2003-01-01")
+    out = []
+    for d, v in c:
+        m = [x for t, x in ry if t.startswith(d[:7])]
+        if m:
+            out.append((d, 100 / v - sum(m) / len(m)))
+    return out
+
+
+def fed_share(fred):
+    """Treasuries held by the Fed (TREAST, millions) over debt held by the public (Treasury, daily)."""
+    rows = fd("v2/accounting/od/debt_to_penny", 3000)
+    pub = sorted((r["record_date"], float(r["debt_held_public_amt"]) / 1e6) for r in rows)
+    out = []
+    for d, v in fred("TREAST", "2003-01-01"):
+        p = at_or_before(pub, d, 10)
+        if p:
+            out.append((d, 100 * v / p[1]))
+    return out
 
 
 # ---------------------------------------------------------------- Federal Reserve pages
@@ -782,7 +813,7 @@ def quick_look(by, sp, RULES):
             ins.append(f"Fed net liquidity is {fmt(nl['value'], 2, ' trillion dollars')}, {'up' if ch >= 0 else 'down'} {abs(ch):.0f} billion over 3 months.")
     ir, idf = v(by, "interest_receipts"), v(by, "interest_defense")
     if ir is not None:
-        ins.append(f"Interest takes {fmt(ir, 0)} of federal revenue" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
+        ins.append(f"Interest takes {fmt(ir, 0)} of federal tax receipts" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
     if spx:
         ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). Our dip rule says {spx['deploy']}% of the buffer should be invested.")
     sg = by.get("spx_gold") or {}
