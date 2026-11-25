@@ -6,33 +6,26 @@
 <title>Macro regime · STE Signals</title>
 <meta name="description" content="Inflation, the Fed, money and credit, government debt and scarce assets in one place, tied to the STE Foundations thesis. Updated twice daily.">
 <link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <nav class="top"><span>STE Signals</span><span><a href="./">Odds</a> <a href="macro" class="on">Macro</a> <a href="evidence">Evidence &amp; data</a></span></nav>
+  <nav class="top"><span>STE Signals</span><span class="navr"><a href="./">Odds</a> <a href="macro" class="on">Macro</a> <a href="evidence">Evidence &amp; data</a> <button type="button" class="theme" id="theme" aria-label="Switch between light and dark"></button></span></nav>
   <header>
     <h1>Macro regime</h1>
     <p class="lede" id="headline">Loading…</p>
     <p class="cap" id="fresh"></p>
   </header>
 
-  <section class="kpis" id="kpis"></section>
-
-  <div class="card look"><div class="lab">What the data says</div><ul id="insights"></ul></div>
-
-  <nav class="toc" id="toc"></nav>
-  <div class="chips" id="pri"><span class="cap">Show</span><button type="button" data-p="ABC" class="on">All</button><button type="button" data-p="A">Priority A</button><button type="button" data-p="AB">A and B</button></div>
-
-  <div id="groups"></div>
-
-  <h2 id="rules">How the labels are set</h2>
-  <div class="card"><p class="cap">These rules were written before the page was built and are applied mechanically. They describe the current regime; they are not tested signals and do not change the odds.</p><dl class="rules" id="rulelist"></dl></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="panels"></div>
 
   <footer>
     Sources: FRED (St. Louis Fed), Federal Reserve Board, US Treasury Fiscal Data, IMF, BIS, Cleveland Fed, Twelve Data, DefiLlama, Robert Shiller, Caldara and Iacoviello, World Gold Council. Updated twice daily (06:37 and 18:37 Dubai). A source that fails is carried forward and marked, never estimated.<br>
-    Each indicator links to the line in <a href="https://ste.fund/foundations/">STE Foundations</a> it tests. Descriptive readings, not investment advice.
+    Underlined terms have a definition: hover on a computer, tap on a phone. The thesis behind each section is in <a href="https://ste.fund/foundations/">STE Foundations</a>. Descriptive readings, not investment advice.
   </footer>
 </div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 <script src="assets/macro.js"></script>
 </body>
 </html>
