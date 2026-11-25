@@ -179,3 +179,11 @@ nav.top .navr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; j
   nav.top a { padding: 5px 8px; font-size: 12.5px; white-space: nowrap; }
   .theme { width: 28px; height: 28px; flex: none; }
 }
+.nc td, .nc th { white-space: nowrap; }
+.nc td.num, .nc th.r { text-align: right; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.pair > div { min-width: 0; }
+@media (max-width: 900px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.sub { font-weight: 600; font-size: 13.5px; margin: 10px 0 4px; }
+.nc .mob { display: none; }
+@media (max-width: 640px) { .nc .desk { display: none; } .nc .mob { display: block; font-weight: 400; font-size: 11.5px; white-space: normal; } .nc td:first-child { white-space: normal; } .nc th, .nc td { padding: 7px 5px; } }

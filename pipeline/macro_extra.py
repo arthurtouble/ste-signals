@@ -562,23 +562,82 @@ def sp_feeds(by):
     return {"speeches": sp, "releases": pr[:6]}
 
 
-def sp_nowcast(by):
+NC_MEASURES = [("cpi", "CPI", "CPI Inflation", "Actual CPI Inflation"), ("core_cpi", "Core CPI", "Core CPI Inflation", "Actual Core CPI Inflation"),
+               ("pce", "PCE", "PCE Inflation", "Actual PCE Inflation"), ("core_pce", "Core PCE", "Core PCE Inflation", "Actual Core PCE Inflation")]
+
+
+def _nc_charts(kind):
+    """Cleveland Fed nowcast file: one chart per target month. Data points line up with the categories that are not
+    vertical lines; each nowcast series runs daily until the release, and the 'Actual' series holds the first
+    published value on its release day."""
     out = {}
-    for kind in ("year", "month"):
-        j = S.get(f"https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_{kind}.json")
-        ch = j[-1]
-        vals = {}
+    for ch in S.get(f"https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_{kind}.json"):
+        sub = ch["chart"].get("subcaption", "")
+        m = re.match(r"(\d{4})-(\d{1,2})$", sub)
+        if not m:
+            continue
+        y, mo = int(m.group(1)), int(m.group(2))
+        labels = [x.get("label", "") for x in ch.get("categories", [{}])[0].get("category", []) if not x.get("vline")]
+
+        def when(lab, y=y, mo=mo):
+            mm, dd = int(lab[:2]), int(lab[3:5])
+            return date(y + (1 if mm < mo else 0), mm, dd).isoformat()
+        ser = {}
         for ds in ch.get("dataset", []):
-            n = ds.get("seriesname", "")
-            if n.startswith("Actual"):
-                continue
-            v = [x.get("value") for x in ds.get("data", []) if x.get("value") not in ("", None)]
-            if v:
-                vals[n] = float(v[-1])
-        lab = ch.get("categories", [{}])[0].get("category", [])
-        out[kind] = {"period": ch["chart"].get("subcaption"), "updated": ch["chart"].get("_comment", "")[:10], "values": vals,
-                     "last_label": lab[-1]["label"] if lab else None}
+            pts = []
+            for k, x in enumerate(ds.get("data", [])):
+                v = x.get("value")
+                if v not in ("", None) and k < len(labels) and re.match(r"\d\d/\d\d", labels[k]):
+                    pts.append((when(labels[k]), float(v)))
+            ser[ds.get("seriesname", "")] = pts
+        out[f"{y:04d}-{mo:02d}"] = {"series": ser, "updated": ch["chart"].get("_comment", "")[:10]}
     return out
+
+
+def sp_nowcast(by):
+    """Next release: the nowcast for the earliest month not yet published. Track record: the last nowcast before each
+    release against the first published value, for the last 24 releases."""
+    files = {"m": _nc_charts("month"), "y": _nc_charts("year")}
+    dates = {}
+    for rid, key in ((10, "cpi"), (54, "pce")):
+        try:
+            dates[key] = release_next(rid, key)
+        except Exception as e:  # noqa: BLE001
+            _log(f"nowcast release dates {key}", False, e)
+    res = {"measures": [], "updated": None}
+    for key, name, nser, aser in NC_MEASURES:
+        hist, pending = [], []
+        for month in sorted(files["m"]):
+            row = {"month": month}
+            for unit, f in files.items():
+                ch = f.get(month)
+                if not ch:
+                    continue
+                res["updated"] = max(res["updated"] or "", ch["updated"])
+                act, now = ch["series"].get(aser, []), ch["series"].get(nser, [])
+                if act:
+                    rel = act[-1][0]
+                    before = [v for d, v in now if d < rel]
+                    row.update({"released": rel, "actual_" + unit: round(act[-1][1], 3)})
+                    if before:
+                        row["nowcast_" + unit] = round(before[-1], 3)
+                elif now:
+                    row.update({"nowcast_" + unit: round(now[-1][1], 3), "as_of": now[-1][0]})
+            if "released" in row:
+                hist.append(row)
+            elif any(k.startswith("nowcast_") for k in row):
+                pending.append(row)
+        grp = "cpi" if "CPI" in name else "pce"
+        # a month that was never published (Oct 2025 CPI, lost to the shutdown) is not "next": only months after the last release
+        pending = [r for r in pending if not hist or r["month"] > hist[-1]["month"]]
+        nxt = pending[0] if pending else None
+        if nxt:
+            nxt["release"] = (dates.get(grp) or {}).get("next")
+        res["measures"].append({"key": key, "name": name, "group": grp, "next": nxt, "after": pending[1:2],
+                                "history": hist[-24:]})
+    if not any(m["history"] for m in res["measures"]):
+        raise RuntimeError("nowcast file had no releases")
+    return res
 
 
 BIS = [("US", "United States"), ("XM", "Euro area"), ("GB", "United Kingdom"), ("JP", "Japan"), ("CN", "China"), ("CH", "Switzerland"),

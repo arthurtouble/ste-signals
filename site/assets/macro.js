@@ -412,17 +412,66 @@
     c.appendChild(ul); return c;
   }
 
-  function nowcastCard(N) {
-    var c = el('div', 'card');
-    c.appendChild(lab('Inflation nowcast (Cleveland Fed)', 'Estimates of the next CPI and PCE readings before they are published, updated daily' + (N.year && N.year.updated ? ' (last ' + day(N.year.updated) + ')' : '') + '.'));
-    var ul = el('ul', 'list');
-    [['year', 'Year-over-year'], ['month', 'Month-over-month']].forEach(function (k) {
-      var x = N[k[0]]; if (!x) return;
-      var v = Object.keys(x.values).map(function (n) { return n.replace(' Inflation', '') + ' ' + num(x.values[n], 2) + '%'; }).join(' · ');
-      var li = el('li'); li.innerHTML = '<b>' + k[1] + ', ' + (x.period || '') + ':</b> ' + v; ul.appendChild(li);
+  // ---------- inflation releases: what the nowcast expects next, and how past prints compared
+  var NCURL = 'https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting';
+  var mon = function (ym) { return period(ym + '-01', 'm'); };
+  var p2 = function (v) { return v == null ? '' : fmt(v, '%', 2); };
+  var todayLocal = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+  function relDay(d) { if (!d) return 'date not posted'; var t = todayLocal(); return d === t ? 'Today, ' + day(d) : day(d); }
+  function typical(m, u) { var x = m.history.filter(function (h) { return h['actual_' + u] != null && h['nowcast_' + u] != null; }); if (x.length < 6) return null; return x.reduce(function (a, h) { return a + Math.abs(h['actual_' + u] - h['nowcast_' + u]); }, 0) / x.length; }
+  function surp(h, u, typ) {
+    var a = h['actual_' + u], n = h['nowcast_' + u]; if (a == null || n == null) return {html: '', word: null};
+    var d = a - n, word = typ != null && Math.abs(d) > typ ? (d > 0 ? 'hotter' : 'cooler') : 'in line';
+    return {html: '<span class="' + (word === 'hotter' ? 'dn' : word === 'cooler' ? 'up' : '') + '">' + (Math.abs(d) < 0.005 ? '' : d > 0 ? '+' : '−') + num(Math.abs(d), 2) + (word !== 'in line' ? ' ' + word : '') + '</span>', word: word, d: d};
+  }
+  function nextCard(N, wide) {
+    var c = el('div', 'card' + (wide ? ' wide' : ''));
+    c.appendChild(lab('Next inflation releases: what the nowcast expects', 'The Cleveland Fed\'s nowcast estimates each CPI and PCE reading before it is published, from daily oil and gasoline prices and the latest monthly data. It is updated every working day' + (N.updated ? ' (last ' + day(N.updated) + ')' : '') + '. Economists\' consensus forecasts are not available free, so the nowcast stands in for "what people expect". Last print: the most recent published reading for that measure. Official releases round to one decimal.'));
+    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var h = '<thead><tr><th>Measure</th><th class="desk">Month</th><th class="desk">Release</th><th class="r">Expected<br>m/m</th><th class="r">Expected<br>y/y</th><th class="r">Last<br>m/m</th><th class="r desk">Last<br>y/y</th></tr></thead><tbody>';
+    N.measures.forEach(function (m) {
+      var n = m.next, last = m.history[m.history.length - 1] || {};
+      h += '<tr><td><b>' + m.name + '</b><div class="cap mob">' + (n ? mon(n.month).split(' ')[0] + ' data, ' + (n.release === todayLocal() ? 'out today' : n.release ? 'out ' + day(n.release).replace(/ 20\d\d$/, '') : 'date not posted') : '') + '</div></td><td class="desk">' + (n ? mon(n.month) : '') + '</td><td class="desk">' + (n ? relDay(n.release) : 'n/a') + '</td><td class="num">' + (n ? p2(n.nowcast_m) : '') + '</td><td class="num">' + (n ? p2(n.nowcast_y) : '') + '</td><td class="num">' + p2(last.actual_m) + (last.month ? ' <span class="cap desk">' + mon(last.month).split(' ')[0] + '</span>' : '') + '</td><td class="num desk">' + p2(last.actual_y) + '</td></tr>';
     });
-    c.appendChild(ul);
-    var a = el('a', 'meta', 'Cleveland Fed inflation nowcasting'); a.href = 'https://www.clevelandfed.org/indicators-and-data/inflation-nowcasting'; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
+    t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
+    var a = el('a', 'meta', 'Cleveland Fed inflation nowcasting'); a.href = NCURL; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
+    return gloss(c);
+  }
+  function recordCard(N) {
+    var c = el('div', 'card wide');
+    c.appendChild(lab('Inflation prints vs the nowcast', 'Expected: the Cleveland Fed nowcast on the day before the release. Actual: the reading as first published. Surprise: actual minus expected, in percentage points. We call a print hotter or cooler than expected when the surprise is bigger than the nowcast\'s average miss for that measure over the last 2 years; otherwise it is in line. Hotter is shown in red.'));
+    var chips = el('div', 'chips sm'), body = el('div'), read = el('div', 'read');
+    c.appendChild(read); c.appendChild(chips); c.appendChild(body);
+    var by = {}; N.measures.forEach(function (m) { by[m.key] = m; });
+    // one-line read of the latest CPI and PCE releases (month-over-month, the number markets react to)
+    var lines = [];
+    [['cpi', 'core_cpi', 'CPI'], ['pce', 'core_pce', 'PCE']].forEach(function (g) {
+      var hm = by[g[0]], cm = by[g[1]]; if (!hm || !cm || !hm.history.length || !cm.history.length) return;
+      var H = hm.history[hm.history.length - 1], C = cm.history[cm.history.length - 1], s = surp(C, 'm', typical(cm, 'm'));
+      lines.push(mon(H.month).split(' ')[0] + ' ' + g[2] + ' (' + day(H.released) + '): ' + p2(H.actual_m) + ' vs ' + p2(H.nowcast_m) + ' expected; core ' + p2(C.actual_m) + ' vs ' + p2(C.nowcast_m) + (s.word ? ', ' + (s.word === 'in line' ? 'in line' : s.word + ' than expected') : '') + '.');
+    });
+    read.textContent = lines.join(' ');
+    function draw(u) {
+      [].forEach.call(chips.children, function (b) { b.classList.toggle('on', b.dataset.k === u); });
+      body.innerHTML = '';
+      var wrap = el('div', 'pair');
+      ['cpi', 'core_cpi', 'pce', 'core_pce'].forEach(function (k) {
+        var m = by[k]; if (!m) return;
+        var typ = typical(m, u), box = el('div');
+        box.appendChild(el('div', 'sub', m.name));
+        var tw = el('div', 'tw'), t = el('table', 'nc');
+        var h = '<thead><tr><th>Month</th><th class="r">Expected</th><th class="r">Actual</th><th class="r">Surprise</th></tr></thead><tbody>';
+        m.history.slice(-6).reverse().forEach(function (x) {
+          h += '<tr><td>' + mon(x.month) + '</td><td class="num">' + p2(x['nowcast_' + u]) + '</td><td class="num"><b>' + p2(x['actual_' + u]) + '</b></td><td class="num">' + surp(x, u, typ).html + '</td></tr>';
+        });
+        t.innerHTML = h + '</tbody>'; tw.appendChild(t); box.appendChild(tw);
+        if (typ != null) box.appendChild(el('div', 'note', 'Average miss over 2 years: ' + num(typ, 2) + ' points.'));
+        wrap.appendChild(box);
+      });
+      body.appendChild(wrap);
+    }
+    [['m', 'Month-over-month'], ['y', 'Year-over-year']].forEach(function (r) { var b = el('button', null, r[1]); b.type = 'button'; b.dataset.k = r[0]; b.addEventListener('click', function () { draw(r[0]); }); chips.appendChild(b); });
+    draw('m');
     return gloss(c);
   }
 
@@ -507,6 +556,7 @@
     (L.insights || []).forEach(function (x, k) { ul.appendChild(gloss(el('li', k >= 4 ? 'more' : null, x))); }); look.appendChild(ul);
     if ((L.insights || []).length > 4) { var mb = el('button', 'morebtn', 'Show all ' + L.insights.length); mb.type = 'button'; mb.addEventListener('click', function () { look.classList.add('open'); mb.remove(); }); look.appendChild(mb); }
     Q.appendChild(look);
+    if (M.nowcast && M.nowcast.measures) { var ng = el('div', 'grid'); ng.appendChild(nextCard(M.nowcast, true)); Q.appendChild(ng); ng.style.marginBottom = '12px'; }
     if (M.regime) { var qg = el('div', 'grid'); qg.appendChild(regimeChart(M.regime, {range: '50', h: 220})); Q.appendChild(qg); }
     var h1 = el('h2', null, 'Key indicators'); h1.appendChild(info('The readings that matter most for the STE Foundations playbook: inflation, the Fed, money, government debt and scarce assets. Tap a card to open it with the rest of its section.')); Q.appendChild(h1);
     var kg = el('div', 'grid mini-grid'); Q.appendChild(kg);
@@ -526,7 +576,7 @@
       p.appendChild(el('h2', 'ptitle', M.groups[g]));
       var grid = el('div', 'grid'); p.appendChild(grid);
       if (g === 'inflation' && M.regime) grid.appendChild(regimeChart(M.regime, {range: 'all'}));
-      if (g === 'inflation' && M.nowcast) grid.appendChild(nowcastCard(M.nowcast));
+      if (g === 'inflation' && M.nowcast && M.nowcast.measures) { grid.appendChild(nextCard(M.nowcast, true)); grid.appendChild(recordCard(M.nowcast)); }
       if (g === 'fed' && M.fed && M.fed.sep) grid.appendChild(dotPlot(M.fed));
       if (g === 'fed' && M.fed) { grid.appendChild(fedCard(M.fed, M.calendar)); grid.appendChild(curveCard(M.fed)); }
       if (g === 'fed' && M.statement) grid.appendChild(statementCard(M.statement));
