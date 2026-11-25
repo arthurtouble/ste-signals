@@ -722,7 +722,7 @@
         (near.length ? '<span class="cap">Close to firing: ' + near.map(function (x) { return x.s.name + ' (' + x.assets.join(', ') + ')'; }).join(' · ') + '</span>' : ''));
     }
     c.appendChild(ul);
-    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'All odds and signals'); ga.href = 'odds'; gr.appendChild(ga); c.appendChild(gr); }
+    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'Market outlook'); ga.href = 'odds'; gr.appendChild(ga); c.appendChild(gr); }
     return gloss(c);
   }
 
