@@ -387,6 +387,24 @@ ind("playbook", "C", "ecy", "Excess CAPE yield", "Stock earnings yield (1 / CAPE
     "Robert Shiller and FRED (DFII10)", "https://shillerdata.com/", "%", "m", lambda: X.ecy(fred), dec=2, better="high")
 
 
+# Daily FRED series kept for the Signal Brief (id: (name, original publisher)).
+BRIEF_SERIES = {
+    "DGS2": ("2-year Treasury yield", "Treasury via FRED"),
+    "DGS10": ("10-year Treasury yield", "Treasury via FRED"),
+    "DGS30": ("30-year Treasury yield", "Treasury via FRED"),
+    "DFII10": ("10-year real yield (TIPS)", "Treasury via FRED"),
+    "T5YIE": ("5-year breakeven inflation", "Treasury via FRED"),
+    "T10YIE": ("10-year breakeven inflation", "Treasury via FRED"),
+    "SOFR": ("Secured overnight financing rate", "NY Fed via FRED"),
+    "EFFR": ("Effective fed funds rate", "NY Fed via FRED"),
+    "BAMLH0A0HYM2": ("High-yield spread (OAS)", "ICE BofA via FRED"),
+    "BAMLC0A0CM": ("Investment-grade spread (OAS)", "ICE BofA via FRED"),
+    "RRPONTSYD": ("Overnight reverse repo", "NY Fed via FRED"),
+    "WTREGEN": ("Treasury General Account (weekly)", "Federal Reserve H.4.1 via FRED"),
+    "WRESBAL": ("Bank reserves (weekly)", "Federal Reserve H.4.1 via FRED"),
+}
+BRIEF_DAYS, BRIEF_KEEP = 60, 15
+
 # ---------------------------------------------------------------- build
 FRESH = {"d": 10, "w": 16, "m": 75, "q": 200}
 
@@ -447,6 +465,24 @@ def main():
                 specials[name] = {**old[name], "_carried": True} if isinstance(old[name], dict) else old[name]
             else:
                 specials[name] = None
+
+    # Daily series for the Signal Brief's Macro and Spreads table (week sparklines and 1-week changes).
+    # Descriptive only: it never feeds the Macro page, raw.json or the engine. A failed series is carried forward.
+    brief = {"note": "Last observations of FRED series for the Signal Brief, oldest first; each series carries its own dates.", "series": {}}
+    old_brief = (old.get("brief_series") or {}).get("series", {})
+    start = (datetime.now(timezone.utc).date() - timedelta(days=BRIEF_DAYS)).isoformat()
+    for sid, (name, src) in BRIEF_SERIES.items():
+        try:
+            rows = [(d, v) for d, v in fred(sid, start) if v is not None and math.isfinite(v)]
+            if not rows:
+                raise RuntimeError("no data")
+            brief["series"][sid] = {"name": name, "src": src, "url": FREDURL + sid, "obs": rows[-BRIEF_KEEP:]}
+            log("brief:" + sid)
+        except Exception as e:  # noqa: BLE001
+            log("brief:" + sid, False, e)
+            if sid in old_brief:
+                brief["series"][sid] = {**old_brief[sid], "carried": True}
+    specials["brief_series"] = brief
 
     look = None
     try:
