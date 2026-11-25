@@ -21,6 +21,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A push that only changes the look of the site (pages, styles, scripts, docs) is published straight away with
+      # the data already on main. Any change to the pipeline, the engine or the requirements, and every scheduled or
+      # manual run, refreshes all the data first.
+      - name: Full update or site only
+        id: mode
+        run: |
+          mode=full
+          if [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] && ! echo "${{ github.event.before }}" | grep -q '^0*$'; then
+            files=$(git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" || echo FAIL)
+            echo "$files"
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(site/(assets|[^/]+\.html$)|[^/]+\.md$|tests/)'; then mode=site; fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"; echo "Update mode: $mode"
 
       - uses: actions/setup-python@v5
         with:
@@ -34,6 +50,7 @@ jobs:
 
       - name: Fetch data and compute odds
         id: run
+        if: steps.mode.outputs.mode == 'full'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
@@ -42,6 +59,7 @@ jobs:
 
       - name: Macro page data (separate from the odds; a failure here never blocks them)
         id: macro
+        if: steps.mode.outputs.mode == 'full'
         continue-on-error: true
         timeout-minutes: 12
         env:
@@ -51,7 +69,7 @@ jobs:
         run: python pipeline/macro.py
 
       - name: Save state and site data
-        if: always()
+        if: always() && steps.mode.outputs.mode == 'full'
         run: |
           git config user.name "signals-bot"
           git config user.email "signals-bot@users.noreply.github.com"
@@ -61,7 +79,7 @@ jobs:
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
 
       - name: Deploy to Cloudflare Workers
-        if: steps.run.outcome == 'success'
+        if: steps.run.outcome == 'success' || steps.mode.outputs.mode == 'site'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -69,7 +87,7 @@ jobs:
           command: deploy
 
       - name: Check both public addresses
-        if: steps.run.outcome == 'success'
+        if: steps.run.outcome == 'success' || steps.mode.outputs.mode == 'site'
         run: |
           want=$(python -c "import json;print(json.load(open('site/data/latest.json'))['generated_at'])")
           sleep 20
