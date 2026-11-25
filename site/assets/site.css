@@ -198,19 +198,19 @@ nav.top .navr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; j
 .sc-lab { position: absolute; top: -24px; z-index: 3; display: none; pointer-events: none; white-space: nowrap; font-size: 11.5px; line-height: 1.5; padding: 1px 7px; border-radius: 5px; background: var(--fg); color: var(--bg); font-variant-numeric: tabular-nums; }
 svg .hit { cursor: help; outline: none; }
 
-/* brand header, matched to ste.fund: STE wordmark / Signals, links home */
-nav.top a.brand { display: inline-flex; align-items: baseline; gap: 8px; padding: 0; border: 0; border-radius: 0; color: var(--brand); white-space: nowrap; }
-nav.top a.brand b { font: 700 30px/1 var(--serif); letter-spacing: -.03em; font-synthesis: none; }
-nav.top a.brand i { font-style: normal; font-size: 22px; line-height: 1; color: var(--muted); font-weight: 300; }
-nav.top a.brand span { font: 600 17px/1 var(--sans); letter-spacing: .01em; color: var(--fg); }
-nav.top a.brand:hover b { opacity: .8; }
-nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
+/* brand header: STE (links to ste.fund) | Signals (links to this site's front page), same font and size */
+nav.top .brand { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+nav.top .brand a { padding: 0; border: 0; border-radius: 0; font: 700 28px/1 var(--serif); letter-spacing: -.02em; font-synthesis: none; }
+nav.top .brand a.home { color: var(--brand); font-size: 31px; }
+nav.top .brand a.sub { color: var(--fg); font-weight: 500; font-size: 25px; }
+nav.top .brand i { display: inline-block; width: 1.5px; height: 26px; background: var(--muted); opacity: .45; }
+nav.top .brand a:hover { opacity: .75; }
+nav.top .navr a:hover { color: var(--brand); border-color: var(--brand); }
 @media (max-width: 420px) {
-  nav.top a.brand { gap: 5px; }
-  nav.top a.brand b { font-size: 24px; }
-  nav.top a.brand i { font-size: 18px; }
-  nav.top a.brand span { font-size: 14.5px; }
-  nav.top .long { display: none; }
+  nav.top .brand { gap: 9px; }
+  nav.top .brand a.home { font-size: 25px; }
+  nav.top .brand a.sub { font-size: 20px; }
+  nav.top .brand i { height: 21px; }
 }
 
 /* front page */
@@ -249,7 +249,7 @@ nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
   .xt td:first-child { min-width: 0; }
 }
 /* the nav gets a second row on phones now that it has four links */
-@media (max-width: 560px) {
+@media (max-width: 380px) {
   nav.top { flex-wrap: wrap; row-gap: 10px; }
   nav.top .navr { width: 100%; justify-content: flex-start; order: 2; }
 }
@@ -294,3 +294,12 @@ nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
 .cross.compact .xt td, .cross.compact .xt th { padding-left: 6px; padding-right: 6px; }
 .sigline { margin-top: 10px; }
 .grid.mk2 > .wide { grid-column: auto; }
+
+/* big blue links to the full pages */
+a.go { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--brand); text-decoration: none; }
+a.go:after { content: "→"; font-size: 18px; transition: transform .15s; }
+a.go:hover:after { transform: translateX(3px); }
+.gorow { margin-top: 14px; }
+h2.hrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+h2.hrow .hl { display: inline-flex; align-items: baseline; gap: 6px; }
+details.note summary { cursor: pointer; color: var(--brand); }

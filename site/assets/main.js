@@ -59,7 +59,8 @@
   fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
     var t = new Date(L.generated_at);
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ' · prices dated on each card' + (L.data_notes.carried.length || L.data_notes.failed.length ? ' · some inputs carried forward (see evidence page)' : '');
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) ;
+    var fs = document.getElementById('fstatus'); if (fs && (L.data_notes.carried.length || L.data_notes.failed.length)) fs.textContent += ' Some inputs are carried forward today.';
     var A = L.assets;
     var elev = A.filter(function (a) { return a.bottom && a.bottom.est - a.bottom.base >= 0.095; });
     $('k-bot').textContent = elev.length + ' of ' + A.filter(function (a) { return a.bottom; }).length; if (elev.length) $('k-bot').style.color = 'var(--ok)';

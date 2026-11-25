@@ -71,7 +71,7 @@
   });
 
   fetch('data/datastatus.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (j) {
-    document.getElementById('fresh').textContent = 'Last update ' + new Date(j.generated_at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
+    document.getElementById('fresh').textContent = 'Updated ' + new Date(j.generated_at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
     var n = j.notes || {}; var parts = [];
     if (n.carried && n.carried.length) parts.push('Carried forward: ' + n.carried.join(', '));
     if (n.failed && n.failed.length) parts.push('Failed checks: ' + n.failed.join(', '));
