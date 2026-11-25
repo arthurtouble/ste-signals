@@ -40,6 +40,16 @@ jobs:
           FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
         run: python pipeline/run.py
 
+      - name: Macro page data (separate from the odds; a failure here never blocks them)
+        id: macro
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+        run: python pipeline/macro.py
+
       - name: Save state and site data
         if: always()
         run: |
@@ -64,7 +74,7 @@ jobs:
           want=$(python -c "import json;print(json.load(open('site/data/latest.json'))['generated_at'])")
           sleep 20
           for base in https://ste-signals.stoned-rich-0v9840.workers.dev https://ste.fund/signals; do
-            for p in / /evidence /assets/site.css /assets/main.js /assets/evidence.js; do
+            for p in / /evidence /macro /assets/site.css /assets/main.js /assets/evidence.js /assets/macro.js /data/macro.json; do
               code=$(curl -s -o /dev/null -w "%{http_code}" -L "$base$p?v=$GITHUB_RUN_ID")
               echo "$base$p -> $code"; [ "$code" = 200 ] || { echo "::error::$base$p returned $code"; fail=1; }
             done
