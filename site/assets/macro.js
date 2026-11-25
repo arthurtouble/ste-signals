@@ -81,6 +81,9 @@
     ['NFCI', /\bFinancial conditions\b/, 'Chicago Fed index of credit, risk and leverage. Zero is average; above zero is tighter than usual.'],
     ['STLFSI', /\bFinancial stress\b/, 'St. Louis Fed index built from 18 rates and spreads. Zero is normal; above 1 is clear stress.'],
     ['GPR', /\bGeopolitical risk\b/, 'Caldara and Iacoviello index that counts newspaper articles about wars, terrorism and tensions between countries.'],
+    ['Refunding', /\b[Rr]efunding\b/, 'The Treasury\'s quarterly announcement of how much it will borrow over the next three months and in which maturities.'],
+    ['TGA', /\bTGA\b/, 'Treasury General Account: the government\'s checking account at the Fed. Money parked there is out of the banking system.'],
+    ['Bid-to-cover', /\b[Bb]id-to-cover\b/, 'Dollars bid at a Treasury auction for each dollar sold. Higher means stronger demand.'],
     ['Regime', /\b[Rr]egime\b/, 'The label our rules give to inflation, the Fed, growth and stress right now. The rules are in the Method tab.']
   ];
   function gloss(root) {
@@ -520,6 +523,51 @@
   }
 
 
+
+  // ---------- Treasury watch
+  function refundingCard(T) {
+    var R = T.refunding, c = el('div', 'card');
+    c.appendChild(lab('Quarterly refunding', 'Four times a year the Treasury says how much it will borrow and in which maturities. More long bonds than expected tends to push long yields up; fewer, down. Next date and key lines from the latest statement.'));
+    var dd = Math.round((Date.parse(R.next + 'T13:30:00Z') - Date.now()) / 864e5);
+    var ul = el('ul', 'list');
+    var add = function (h) { var li = el('li'); li.innerHTML = h; ul.appendChild(li); };
+    add('<b>Next refunding:</b> ' + day(R.next) + (dd >= 0 ? ' · in ' + dd + ' days' : ''));
+    R.lines.forEach(function (x) { add(x); });
+    if (T.debt_limit) { var L = T.debt_limit; add('<b>Debt limit:</b> $' + num(L.limit_tn, 3) + ' trillion; $' + num(L.headroom_tn, 2) + ' trillion of room left on ' + day(L.as_of)); }
+    if (T.buybacks) add('<b>Buybacks since ' + day(T.buybacks.since).replace(/ 20\d\d$/, '') + ':</b> $' + num(T.buybacks.since_refunding_bn, 1) + ' billion accepted');
+    c.appendChild(ul);
+    var a = el('a', 'more', 'Statement of ' + day(R.last)); a.href = R.url; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
+    return gloss(c);
+  }
+  function vsAvg(v, a, n, unit, hiGood) {
+    if (v == null) return '';
+    var s = num(v, unit === 'x' ? 2 : 1) + (unit === 'x' ? 'x' : '%');
+    if (a == null) return s;
+    var d = v - a, cls = Math.abs(d) < (unit === 'x' ? 0.05 : 2) ? '' : (d > 0) === hiGood ? 'up' : 'dn';
+    return s + ' <span class="cap ' + cls + '">(' + num(a, unit === 'x' ? 2 : 1) + ')</span>';
+  }
+  function auctionsCard(T) {
+    var c = el('div', 'card wide');
+    c.appendChild(lab('Auction demand: the latest auction of each maturity', 'Bid-to-cover: bids received for each dollar sold; higher is stronger. Foreign: the share bought by indirect bidders, mostly foreign central banks and funds bidding through dealers. Dealers: the share left with the primary dealers, who must bid and absorb what others don\'t want; higher means weaker demand. In brackets: the average of the previous 6 auctions of the same maturity, green when today is stronger, red when weaker. Reopenings count with the original maturity. TIPS and floating-rate notes are left out. The usual "tail" against the pre-auction yield needs paid data, so dealers\' share stands in for it.'));
+    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var h = '<thead><tr><th>Maturity</th><th class="desk">Date</th><th class="r desk">Size</th><th class="r">Bid-to-cover</th><th class="r">Foreign</th><th class="r">Dealers</th><th class="r desk">Yield</th></tr></thead><tbody>';
+    T.auctions.latest.forEach(function (a) {
+      h += '<tr><td><b>' + a.term + '-year</b><div class="cap mob">' + day(a.date).replace(/ 20\d\d$/, '') + '</div></td><td class="desk">' + day(a.date) + '</td><td class="num desk">$' + num(a.size_bn, 0) + 'bn</td><td class="num">' + vsAvg(a.btc, a.btc_avg, a.n_prev, 'x', true) + '</td><td class="num">' + vsAvg(a.indirect, a.indirect_avg, a.n_prev, '%', true) + '</td><td class="num">' + vsAvg(a.dealers, a.dealers_avg, a.n_prev, '%', false) + '</td><td class="num desk">' + (a.yield == null ? '' : num(a.yield, 3) + '%') + '</td></tr>';
+    });
+    t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
+    var a2 = el('a', 'meta', 'US Treasury Fiscal Data: auction results'); a2.href = 'https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/'; a2.target = '_blank'; a2.rel = 'noopener'; c.appendChild(a2);
+    return gloss(c);
+  }
+  function buybacksCard(T) {
+    var c = el('div', 'card');
+    c.appendChild(lab('Recent buybacks', 'The Treasury buys back older, less traded bonds, for liquidity support (to make the market work better) or for cash management. Accepted: the amount bought, out of what dealers offered.'));
+    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var h = '<thead><tr><th>Date</th><th>Bucket</th><th class="r">Accepted</th></tr></thead><tbody>';
+    T.buybacks.recent.slice(0, 6).forEach(function (o) { h += '<tr><td>' + day(o.date).replace(/ 20\d\d$/, '') + '</td><td>' + (o.bucket || '') + '<div class="cap">' + (o.type || '') + '</div></td><td class="num">$' + num(o.accepted_bn, 2) + 'bn <span class="cap">of ' + num(o.offered_bn, 1) + '</span></td></tr>'; });
+    t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
+    return c;
+  }
+
   // ---------- front page (index.html): what changed, tripwires, odds, markets, the next 14 days, playbook
   var sgn = function (v, n, unit) { return (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), n) + (unit || ''); };
   function crossFmt(r, v) {
@@ -615,6 +663,8 @@
       ev.push({d: r.next, name: r.name, note: note});
     });
     ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date >= t0 && m.date <= lim) ev.push({d: m.date, name: 'Fed decision', note: m.sep ? 'With new projections and dot plot' : ''}); });
+    var RF = M.treasury && M.treasury.refunding;
+    if (RF && RF.next >= t0 && RF.next <= lim) ev.push({d: RF.next, name: 'Treasury quarterly refunding', note: 'How much long debt comes next quarter'});
     ev.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     var ul = el('ul', 'ahead');
     if (!ev.length) ul.appendChild(el('li', 'cap', 'No scheduled releases we track in the next 14 days.'));
@@ -699,7 +749,7 @@
 
   // ---------- page
   var KEY = ['core_pce', 'cpi', 'fwd5y5', 'unrate', 'mkt_path', 'm2', 'net_liq', 'hy', 'real10', 'interest_receipts', 'spx_gold', 'gold'];
-  var SHORT = {inflation: 'Inflation', fed: 'The Fed', money: 'Money and credit', debt: 'Debt and repression', scarce: 'Scarce assets', global: 'Dollar and global', playbook: 'Playbook'};
+  var SHORT = {inflation: 'Inflation', fed: 'The Fed', treasury: 'Treasury', money: 'Money and credit', debt: 'Debt and repression', scarce: 'Scarce assets', global: 'Dollar and global', playbook: 'Playbook'};
 
   fetch('data/macro.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (M) {
     var by = {}; M.indicators.forEach(function (i) { by[i.id] = i; });
@@ -742,6 +792,11 @@
       if (g === 'fed' && M.statement) grid.appendChild(statementCard(M.statement));
       if (g === 'fed' && M.feeds) grid.appendChild(feedCard(M.feeds));
       if (g === 'playbook' && M.ladder) grid.appendChild(ladderCard(M.ladder, L));
+      if (g === 'treasury' && M.treasury) {
+        grid.appendChild(refundingCard(M.treasury));
+        if (M.treasury.buybacks && M.treasury.buybacks.recent.length) grid.appendChild(buybacksCard(M.treasury));
+        if (M.treasury.auctions && M.treasury.auctions.latest.length) grid.appendChild(auctionsCard(M.treasury));
+      }
       var order = {A: 0, B: 1, C: 2};
       M.indicators.filter(function (i) { return i.group === g && !HIDE[i.id]; }).sort(function (a, b) { return order[a.pri] - order[b.pri]; }).forEach(function (i) { grid.appendChild(indCard(i)); });
       if (g === 'scarce' && M.trend) grid.appendChild(gloss(tableCard('Trend scoreboard: above or below the 40-week average', ['Asset', 'Trend', 'vs average', 'Weeks'],
