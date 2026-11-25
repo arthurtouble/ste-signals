@@ -211,12 +211,19 @@ def avg_rate_gap(fred):
 
 
 def auctions():
+    """Bid-to-cover at each new 10-year note auction (reopenings left out): TreasuryDirect for the recent ones, Fiscal Data for the history."""
     rows = fd("v1/accounting/od/auctions_query", 400, sort="-auction_date",
               extra="&filter=security_term:eq:10-Year,security_type:eq:Note")
-    out = sorted((r["auction_date"], float(r["bid_to_cover_ratio"])) for r in rows if r.get("bid_to_cover_ratio") not in (None, "", "null"))
+    out = {r["auction_date"]: float(r["bid_to_cover_ratio"]) for r in rows if r.get("bid_to_cover_ratio") not in (None, "", "null")}
+    try:
+        for a in _cached_auctions():
+            if a["term"] == 10 and a["label"] == "10-Year":
+                out[a["date"]] = a["btc"]
+    except Exception:  # noqa: BLE001
+        pass
     if not out:
         raise RuntimeError("no 10-year auctions")
-    return out
+    return sorted(out.items())
 
 
 # ---------------------------------------------------------------- other free APIs
@@ -816,7 +823,48 @@ def _term(s):
     return t if t in TERMS else None
 
 
+_auc = []
+
+
+def _cached_auctions():
+    if not _auc:
+        _auc.extend(coupon_auctions())
+    return _auc
+
+
+def td_auctions():
+    """TreasuryDirect's auction results service: same day, while Fiscal Data's copy runs weeks behind."""
+    out = []
+    for typ in ("Note", "Bond"):
+        rows = S.get(f"https://www.treasurydirect.gov/TA_WS/securities/auctioned?format=json&type={typ}&days=1500")
+        for r in rows:
+            if str(r.get("tips", "")).lower() == "yes" or str(r.get("floatingRate", "")).lower() == "yes":
+                continue
+            t = _term(r.get("securityTerm"))
+            btc = _num(r.get("bidToCoverRatio"))
+            tot = _num(r.get("competitiveAccepted")) or _num(r.get("totalAccepted"))
+            if t is None or btc is None or not tot:
+                continue
+            ind_, dlr = _num(r.get("indirectBidderAccepted")), _num(r.get("primaryDealerAccepted"))
+            out.append({"date": str(r.get("auctionDate"))[:10], "term": t, "label": r.get("securityTerm"),
+                        "size_bn": r2((_num(r.get("offeringAmount")) or 0) / 1e9, 1), "btc": r2(btc, 2),
+                        "indirect": r2(100 * ind_ / tot, 1) if ind_ is not None else None,
+                        "dealers": r2(100 * dlr / tot, 1) if dlr is not None else None, "yield": r2(_num(r.get("highYield")), 3)})
+    if not out:
+        raise RuntimeError("no TreasuryDirect auctions")
+    return sorted({(a["date"], a["term"]): a for a in out}.values(), key=lambda a: a["date"])
+
+
 def coupon_auctions():
+    """Coupon auctions from TreasuryDirect, or from Fiscal Data when TreasuryDirect fails."""
+    try:
+        return td_auctions()
+    except Exception as e:  # noqa: BLE001
+        _log("auctions from TreasuryDirect (falling back to Fiscal Data)", False, e)
+    return fd_auctions()
+
+
+def fd_auctions():
     rows = fd("v1/accounting/od/auctions_query", 900, sort="-auction_date",
               extra="&filter=security_type:in:(Note,Bond),auction_date:gte:" + (today() - timedelta(days=4 * 365)).isoformat())
     out = []
@@ -846,7 +894,7 @@ def _avg(xs):
 def sp_treasury(by):
     out = {"refunding": REFUNDING}
     try:
-        A = coupon_auctions()
+        A = _cached_auctions()
         latest = []
         for t in TERMS:
             a = [x for x in A if x["term"] == t]
