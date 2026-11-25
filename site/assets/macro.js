@@ -176,7 +176,10 @@
     svg.appendChild(s('path', {d: d, fill: 'none', stroke: opts.bands ? 'var(--fg)' : 'var(--c0)', 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke'}));
     var L = rows[rows.length - 1];
     svg.appendChild(s('circle', {cx: x(L[0]), cy: y(L[1]), r: 2.6, fill: opts.bands ? 'var(--fg)' : 'var(--c0)'}));
-    return svg;
+    var holder = el('div'); holder.appendChild(svg);
+    var pts = rows.filter(function (r) { return r[1] != null; });
+    if (opts.label) STEScrub(svg, W, H, pts.length, function (k) { var r = pts[k]; return {x: x(r[0]), dots: [[y(r[1]), opts.bands ? 'var(--fg)' : 'var(--c0)']], text: opts.label(r)}; });
+    return holder;
   }
 
   var REF = {core_pce: 2, core_pce_3m: 2, pce: 2, cpi: 2, core_cpi: 2, median_cpi: 2, trim_pce: 2, be5: 2, fwd5y5: 2, sticky: 2, openings: 1, sahm: 0.5, stlfsi: 1, nfci: 0, interest_defense: 1};
@@ -199,7 +202,7 @@
     var c = el('div', 'card ind'); c.id = 'i-' + i.id;
     c.appendChild(nameRow(i, true));
     var vr = el('div', 'vrow'); vr.appendChild(el('span', 'val', fmt(i.value, i.unit, i.dec))); vr.appendChild(el('span', 'chg', changes(i))); c.appendChild(vr);
-    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id]}));
+    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
     var m = el('div', 'meta');
     m.appendChild(document.createTextNode((i.date ? period(i.date, i.freq) + ' · ' : '')));
     var a2 = el('a', null, i.src); a2.href = i.url; a2.target = '_blank'; a2.rel = 'noopener'; m.appendChild(a2);
@@ -215,7 +218,7 @@
     var vr = el('div', 'vrow'); vr.appendChild(el('span', 'val', fmt(i.value, i.unit, i.dec)));
     var y = chg(i, i.year_ago); vr.appendChild(el('span', 'chg', y ? y + ' on a year ago' : (i.date ? period(i.date, i.freq) : '')));
     c.appendChild(vr);
-    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], h: 38}));
+    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], h: 38, label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
     var m = el('div', 'meta', (i.date ? period(i.date, i.freq) : '') + (why ? ' · ' + why : '') + (i.status && i.status !== 'ok' ? ' · ' + STATUS[i.status] : ''));
     c.appendChild(m);
     var open = function () { go(i.group, 'i-' + i.id); };
@@ -296,13 +299,16 @@
       }
       at(pts.length - 1);
       var hit = s('rect', {x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: 'transparent'});
-      hit.addEventListener('pointermove', function (e) {
+      var track = function (e) {
         var r = svg.getBoundingClientRect(), xx = (e.clientX - r.left) / r.width * W;
         var tt = t0 + (xx - m.l) / (W - m.l - m.r) * (t1 - t0), k = 0, best = 1e18;
         for (var q = 0; q < pts.length; q++) { var dd = Math.abs(t(pts[q][0]) - tt); if (dd < best) { best = dd; k = q; } }
         cur.setAttribute('visibility', 'visible'); at(k);
-      });
-      hit.addEventListener('pointerleave', function () { cur.setAttribute('visibility', 'hidden'); at(pts.length - 1); });
+      };
+      hit.addEventListener('pointermove', track);
+      hit.addEventListener('pointerdown', track);
+      // with a mouse, leaving the chart goes back to the latest month; after a tap the chosen month stays
+      hit.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse') return; cur.setAttribute('visibility', 'hidden'); at(pts.length - 1); });
       svg.appendChild(hit);
       holder.innerHTML = ''; holder.appendChild(svg);
     }
@@ -335,6 +341,8 @@
       var tx = s('text', {x: cx, y: H - 6, 'text-anchor': 'middle'}); tx.textContent = yv; svg.appendChild(tx);
       (S.dots[yv] || []).forEach(function (d) {
         for (var j = 0; j < d[1]; j++) svg.appendChild(s('circle', {cx: cx + (j - (d[1] - 1) / 2) * 11, cy: y(d[0]), r: 4.2, fill: 'var(--c0)'}));
+        var hit = s('rect', {x: cx - Math.max(14, d[1] * 5.5 + 6), y: y(d[0]) - 9, width: 2 * Math.max(14, d[1] * 5.5 + 6), height: 18, fill: 'transparent', class: 'hit', tabindex: 0});
+        hit.dataset.tip = yv + ': ' + d[1] + (d[1] === 1 ? ' official expects ' : ' officials expect ') + num(d[0], 3) + '% at year end'; svg.appendChild(hit);
       });
       if (med[k] != null) { var yy = y(+med[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yy, y2: yy, stroke: 'var(--fg)', 'stroke-width': 1.6})); }
       if (pmed[k] != null) { var yp = y(+pmed[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yp, y2: yp, stroke: 'var(--c1)', 'stroke-width': 1.4, 'stroke-dasharray': '4 3'})); }

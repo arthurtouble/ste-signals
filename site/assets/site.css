@@ -187,3 +187,10 @@ nav.top .navr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; j
 .sub { font-weight: 600; font-size: 13.5px; margin: 10px 0 4px; }
 .nc .mob { display: none; }
 @media (max-width: 640px) { .nc .desk { display: none; } .nc .mob { display: block; font-weight: 400; font-size: 11.5px; white-space: normal; } .nc td:first-child { white-space: normal; } .nc th, .nc td { padding: 7px 5px; } }
+
+/* touch or hover a chart to read values */
+.scrub { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.sc-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--fg); opacity: .55; display: none; pointer-events: none; }
+.sc-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 1.5px solid var(--panel); display: none; pointer-events: none; }
+.sc-lab { position: absolute; top: -24px; z-index: 3; display: none; pointer-events: none; white-space: nowrap; font-size: 11.5px; line-height: 1.5; padding: 1px 7px; border-radius: 5px; background: var(--fg); color: var(--bg); font-variant-numeric: tabular-nums; }
+svg .hit { cursor: help; outline: none; }

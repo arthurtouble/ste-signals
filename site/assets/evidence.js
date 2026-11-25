@@ -25,6 +25,12 @@
     svg.appendChild(s('path', {d: path(function (p) { return y(p[2]); }), fill: 'none', stroke: 'var(--c0)', 'stroke-width': 1.6}));
     if (pts.some(function (p) { return p.length > 3; })) svg.appendChild(s('path', {d: path(function (p) { return y(p[3]); }, function (p) { return p.length > 3; }), fill: 'none', stroke: 'var(--c1)', 'stroke-width': 1.2, opacity: 0.85}));
     box.appendChild(svg);
+    var px = function (v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2); };
+    if (window.STEScrub) STEScrub(svg, W, H, pts.length, function (k) {
+      var p = pts[k], d = new Date(p[0] + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+      return {x: x(p[0]), dots: [[y(p[2]), 'var(--c0)'], [p.length > 3 ? y(p[3]) : null, 'var(--c1)'], [yp(p[1]), 'var(--muted)']],
+        text: d + ': bottom ' + P(p[2]) + (p.length > 3 ? ' · top ' + P(p[3]) : '') + ' · price ' + px(p[1])};
+    });
   }
 
   fetch('data/oddshist.json').then(function (r) { return r.json(); }).then(function (j) {
