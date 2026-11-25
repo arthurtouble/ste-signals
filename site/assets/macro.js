@@ -578,8 +578,8 @@
     return sgn(v, 1, '%');
   }
   var UNUSUAL = 0.1;
-  // green for good news for an investor in stocks, red for bad; yields, the dollar and oil stay neutral (good or bad depends on why)
-  var RISKUP = {vix: 1, hy: 1}, PRICE = {spx: 1, acwi: 1, gold: 1, btc: 1};
+  // prices: green up, red down; the VIX and credit spreads: red up; yields and the dollar stay neutral
+  var RISKUP = {vix: 1, hy: 1}, PRICE = {spx: 1, acwi: 1, gold: 1, btc: 1, oil: 1};
   function toneCls(r, v) {
     if (v == null || Math.abs(v) < (r.kind === 'bp' ? 1 : 0.05)) return '';
     if (PRICE[r.key]) return v > 0 ? 'up' : 'dn';
@@ -698,9 +698,9 @@
     }
     var t0 = todayLocal(), today = ((M.calendar || {}).releases || []).filter(function (r) { return r.next === t0; }).map(function (r) { return r.name; });
     ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date === t0) today.push('Fed decision'); });
-    if (today.length) add('Out today', today.join(' · ') + ' <span class="cap">8:30 New York, 17:30 Dubai</span>');
+    if (today.length) add('Out today', '<span class="nn" data-tip="US releases come out at 8:30 New York time, 17:30 Dubai in winter." tabindex="0">' + today.join(' · ') + '</span>');
     var odd = ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; });
-    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">(bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months over 10 years)</span></span>'; }).join(''));
+    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn" tabindex="0" data-tip="Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months</span></span>'; }).join(''));
     if (ch.since && ch.items.length) add('Changes this week', ch.items.map(function (x) { return '<span class="nn">' + x.what + ': ' + x.from + ' → <b>' + x.to + '</b></span>'; }).join(''));
     // the odds engine: only assets whose odds are well above normal, and the tested signals that are firing
     if (O && O.assets) {
@@ -719,10 +719,10 @@
       }); });
       var sig = function (x) { return '<span class="nn">' + x.s.name + ' <span class="pill ' + (x.s.edge ? 'p-ok' : 'p-neu') + '">' + (x.s.edge ? 'Edge' : 'Weak') + '</span> <span class="cap">' + (x.s.side === 'top' ? 'top' : 'bottom') + ' signal for ' + x.assets.join(', ') + '</span></span>'; };
       add('Signals firing', (on.length ? on.map(sig).join('') : '<span class="nn">No tested signal is on</span>') +
-        (near.length ? '<span class="cap">Close to firing: ' + near.map(function (x) { return x.s.name + ' (' + x.assets.join(', ') + ')'; }).join(' · ') + '</span>' : '') +
-        '<span class="cap"><a href="odds">All odds and signals</a></span>');
+        (near.length ? '<span class="cap">Close to firing: ' + near.map(function (x) { return x.s.name + ' (' + x.assets.join(', ') + ')'; }).join(' · ') + '</span>' : ''));
     }
     c.appendChild(ul);
+    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'Market outlook'); ga.href = 'odds'; gr.appendChild(ga); c.appendChild(gr); }
     return gloss(c);
   }
 
@@ -733,7 +733,7 @@
     Q.appendChild(tilesCard(M, by, L));
     Q.appendChild(newsCard(M, L, O));
     var go = function (g, id) { location.href = 'macro#' + g + '/' + id; };
-    var h1 = el('h2', null, 'The macro picture'); h1.appendChild(info('The readings that best describe the economic regime: inflation and what markets expect of it, the Fed and jobs, real rates and the term premium, money and liquidity, the cost of the debt, and stocks measured in gold. Tap a card to open it with the rest of its section on the Macro page.')); Q.appendChild(h1);
+    var h1 = el('h2', 'hrow'), hl = el('span', 'hl', 'The macro picture'); h1.appendChild(hl); var am = el('a', 'go', 'All macro'); am.href = 'macro'; hl.appendChild(info('The readings that best describe the economic regime: inflation and what markets expect of it, the Fed and jobs, real rates and the term premium, money and liquidity, the cost of the debt, and stocks measured in gold. Tap a card to open it with the rest of its section on the Macro page.')); h1.appendChild(am); Q.appendChild(h1);
     if (M.regime) { var gr = el('div', 'grid'); gr.appendChild(regimeChart(M.regime, {range: '50', h: 240})); Q.appendChild(gr); }
     var kg = el('div', 'grid mini-grid'); kg.style.marginTop = '12px'; Q.appendChild(kg);
     FRONT.forEach(function (id) { if (by[id]) kg.appendChild(miniCard(by[id], go)); });
@@ -747,7 +747,6 @@
       var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
       mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, '1-year move bigger than ' + Math.round(100 * (1 - x.z.rank)) + '% of those since ' + x.z.since)); });
     }
-    var more = el('p', 'cap'); more.innerHTML = 'More: the <a href="macro">Macro page</a> has about 80 indicators by theme, the <a href="odds">Odds page</a> every tested signal, and the <a href="evidence">Evidence page</a> how each one was tested.'; Q.appendChild(more);
   }
 
 
@@ -762,7 +761,8 @@
     $('headline').textContent = L.headline || ''; gloss($('headline'));
     var t = new Date(M.generated_at), cnt = function (f) { return M.indicators.filter(f).length; };
     var fails = cnt(function (i) { return i.status === 'carried' || i.status === 'failed'; }), old = cnt(function (i) { return i.status === 'stale'; }), flg = cnt(function (i) { return i.checks && i.checks.length; });
-    $('fresh').innerHTML = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ', twice a day · ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass our data checks' + (fails ? ' · ' + fails + ' carried forward' : '') + (old ? ' · ' + old + ' older than usual' : '') + (flg ? ' · ' + flg + ' flagged' : '') + ' · <a href="macro#method">how we check</a>';
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
+    if ($('fstatus')) $('fstatus').textContent = 'Updated twice a day, at 06:37 and 18:37 Dubai time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass our data checks' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
 
     if (document.body.dataset.page === 'today') {
       fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
