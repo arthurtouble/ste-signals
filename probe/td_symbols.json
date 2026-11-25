@@ -1,0 +1,108 @@
+{
+ "ACWI": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   148.14
+  ]
+ },
+ "TLT": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   81.49
+  ]
+ },
+ "TIP": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   105.45
+  ]
+ },
+ "DBC": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   29.030001
+  ]
+ },
+ "IEF": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   91.64
+  ]
+ },
+ "CPER": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   32.5
+  ]
+ },
+ "EUR/USD": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   1.09443
+  ]
+ },
+ "USD/CHF": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   0.83632
+  ]
+ },
+ "USD/SGD": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   1.29126
+  ]
+ },
+ "USD/JPY": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   159.46819
+  ]
+ },
+ "USD/CNY": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   6.66951
+  ]
+ },
+ "XAU/USD": {
+  "ok": true,
+  "last": [
+   "2026-11-25",
+   3531.16013
+  ]
+ },
+ "SPX": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   0.055
+  ]
+ },
+ "VIX": {
+  "ok": false,
+  "err": "GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 404: Not Found {\"code\":404,\"message\":\"**symbol** or **figi** parameter is missing o"
+ },
+ "ZQ1!": {
+  "ok": false,
+  "err": "GET failed after 4 tries: https://api.twelvedata.com/time_series: HTTP Error 404: Not Found {\"code\":404,\"message\":\"**symbol** or **figi** parameter is missing o"
+ },
+ "SPY": {
+  "ok": true,
+  "last": [
+   "2026-11-24",
+   718.78003
+  ]
+ }
+}
