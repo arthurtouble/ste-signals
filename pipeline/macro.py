@@ -30,6 +30,7 @@ RULES = {
     "state": "Inflation crisis risk if core PCE is 3.5% or more, or headline CPI is 5% or more. Financial stress if the stress rule is on. Otherwise normal times.",
     "selloff": "Only when the S&P 500 is 10% or more below its all-time high. Panic: core PCE under 3% and the stress rule on, so the Fed has room to rescue. Inflation sell-off: core PCE 3% or more and no Fed cut in the last 3 months. Otherwise an ordinary correction.",
     "ladder": [[10, 25], [20, 50], [30, 75], [40, 100]],
+    "stock_bond": "Stocks and bonds move together when the 6-month correlation of their daily returns is above zero. Context for the playbook, not a regime rule.",
     "taylor": "Taylor (1993) rule with the unemployment gap: neutral real rate + core PCE + 0.5 x (core PCE - 2) + 1.0 x (long-run unemployment - unemployment). Neutral real rate = long-run median dot - 2.",
 }
 
@@ -194,7 +195,7 @@ def spark(rows, freq):
 # ---------------------------------------------------------------- indicator catalogue
 # group, priority, id, name, what it tells you, Foundations link, source label, source url, unit, freq, compute()
 G = {
-    "inflation": "Inflation regime", "fed": "The Fed", "money": "Money, credit and liquidity", "debt": "Government debt and repression",
+    "inflation": "Inflation regime", "fed": "The Fed", "treasury": "Treasury watch", "money": "Money, credit and liquidity", "debt": "Government debt and repression",
     "scarce": "Scarce assets and inflation protection", "global": "Dollar and global", "playbook": "Playbook",
 }
 FREDURL = "https://fred.stlouisfed.org/series/"
@@ -331,7 +332,7 @@ ind("debt", "A", "debt_gdp", "Federal debt to GDP", "All federal debt as a share
 ind("debt", "A", "debt_public_gdp", "Debt held by the public to GDP", "Debt owed to outside investors, including the Fed, as a share of the economy.", T_INF,
     "Treasury and BEA via FRED (FYGFDPUN, GDP)", FREDURL + "FYGFDPUN", "%", "q",
     lambda: combine(fred("FYGFDPUN", "1970-01-01"), fred("GDP", "1970-01-01"), lambda a, b: 100 * a / 1000 / b, 100), dec=0, better="low")
-ind("debt", "B", "debt_penny", "Total public debt", "Today's debt, in trillions.", T_INF, "US Treasury Fiscal Data (Debt to the Penny)",
+ind("treasury", "B", "debt_penny", "Total public debt", "Today's debt, in trillions.", T_INF, "US Treasury Fiscal Data (Debt to the Penny)",
     "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/", "$tn", "d", lambda: X.debt_penny(), dec=2)
 ind("debt", "B", "deficit", "Deficit, last 12 months, % of GDP", "Federal borrowing per year as a share of the economy.", T_INF,
     "Treasury via FRED (MTSDS133FMS, GDP)", FREDURL + "MTSDS133FMS", "%", "m",
@@ -339,14 +340,14 @@ ind("debt", "B", "deficit", "Deficit, last 12 months, % of GDP", "Federal borrow
 ind("debt", "B", "avg_rate_gap", "Average rate on the debt minus inflation", "What the Treasury pays on all its marketable debt, minus CPI inflation. Below zero: lenders are quietly paying.", T_REPR,
     "US Treasury Fiscal Data (Average Interest Rates) and FRED CPIAUCSL", "https://fiscaldata.treasury.gov/datasets/average-interest-rates-treasury-securities/",
     "%", "m", lambda: X.avg_rate_gap(fred), dec=2, better="high")
-ind("debt", "B", "term_premium", "10-year term premium", "Extra yield investors demand to lock money up for 10 years. Rising: lenders are nervous about long-term debt.", T_INF,
+ind("treasury", "A", "term_premium", "10-year term premium", "Extra yield investors demand to lock money up for 10 years. Rising: lenders are nervous about long-term debt.", T_INF,
     "Kim-Wright model via FRED (THREEFYTP10)", FREDURL + "THREEFYTP10", "%", "d", lambda: fred("THREEFYTP10", "1990-01-01"), dec=2)
-ind("debt", "B", "fed_share", "Fed's share of public debt", "Treasuries held by the Fed as a share of debt held by the public.", T_FED,
+ind("treasury", "B", "fed_share", "Fed's share of public debt", "Treasuries held by the Fed as a share of debt held by the public.", T_FED,
     "Federal Reserve via FRED (TREAST) and Treasury Fiscal Data", FREDURL + "TREAST", "%", "w",
     lambda: X.fed_share(fred))
-ind("debt", "C", "auction", "10-year auction demand", "Bid-to-cover at the latest 10-year Treasury auction. Lower means weaker demand.", T_INF,
+ind("treasury", "C", "auction", "10-year auction demand", "Bid-to-cover at the latest 10-year Treasury auction. Lower means weaker demand.", T_INF,
     "US Treasury Fiscal Data (auctions)", "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/", "x", "m", lambda: X.auctions(), dec=2, better="high")
-ind("debt", "C", "stables", "Stablecoin supply", "Dollar stablecoins outstanding, in billions. The 2025 US law makes them hold cash and T-bills, so growth is new demand for government debt.", T_INF,
+ind("treasury", "C", "stables", "Stablecoin supply", "Dollar stablecoins outstanding, in billions. The 2025 US law makes them hold cash and T-bills, so growth is new demand for government debt.", T_INF,
     "DefiLlama", "https://defillama.com/stablecoins", "$bn", "d", lambda: X.stablecoins(), dec=0)
 
 # Scarce assets
@@ -380,7 +381,20 @@ ind("global", "C", "epu", "US economic policy uncertainty", "Newspaper-based ind
 ind("global", "C", "gpr", "Geopolitical risk", "Caldara-Iacoviello index of war and terror news, monthly. 100 is the 1985 to 2019 average.", T_SYS,
     "Caldara and Iacoviello", "https://www.matteoiacoviello.com/gpr.htm", "index", "m", lambda: X.gpr(), dec=0, better="low")
 
+# Treasury watch: how the debt is financed
+ind("treasury", "A", "bill_share", "Bills as a share of marketable debt", "Short-term bills as a share of all marketable Treasury debt. More bills means less long debt for markets to absorb, which holds long yields down, and more debt to roll over.", T_REPR,
+    "US Treasury Fiscal Data (Monthly Statement of the Public Debt)", "https://fiscaldata.treasury.gov/datasets/monthly-statement-public-debt/", "%", "m", lambda: X.bill_share(), dec=1)
+ind("treasury", "A", "tga", "Treasury cash at the Fed (TGA)", "The Treasury's checking account at the Fed, in billions. When it fills up, money is drained from banks; when it is spent down, money flows back.", T_FED,
+    "US Treasury Fiscal Data (Daily Treasury Statement)", "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/", "$bn", "d", lambda: X.tga(), dec=0)
+ind("treasury", "A", "debt_headroom", "Room left under the debt limit", "The statutory debt limit minus debt subject to it, in trillions. At zero, the Treasury must use special measures until Congress acts.", T_INF,
+    "US Treasury Fiscal Data (Daily Treasury Statement, table III-C)", "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/", "$tn", "d", lambda: X.debt_headroom(), dec=2)
+ind("treasury", "B", "foreign_share", "Foreign holders' share of public debt", "Treasuries held by foreign governments and investors as a share of debt held by the public.", T_SYS,
+    "Treasury via FRED (FDHBFIN, FYGFDPUN)", FREDURL + "FDHBFIN", "%", "q", lambda: X.foreign_share(fred), dec=1)
+
 # Playbook context
+ind("playbook", "A", "stock_bond", "Stocks and bonds moving together",
+    "Correlation of daily S&P 500 and long Treasury (TLT) returns over the last 6 months, from -1 to 1. Below zero, bonds rise when stocks fall and cushion a portfolio. Above zero, they fall together, as in 2022.",
+    T_SHOCK, "Twelve Data (TLT) and the S&P 500 closes used for the odds", "https://twelvedata.com/", "", "m", lambda: X.stock_bond(), dec=2)
 ind("playbook", "C", "cape", "Shiller CAPE", "Price divided by 10 years of average earnings, after inflation. Context only: we don't time the market.", T_UNIT,
     "Robert Shiller (calculated from his price, earnings and CPI columns)", "https://shillerdata.com/", "x", "m", lambda: X.cape(), dec=1)
 ind("playbook", "C", "ecy", "Excess CAPE yield", "Stock earnings yield (1 / CAPE) minus the real 10-year yield. Lower means stocks pay less over bonds.", T_UNIT,
@@ -421,6 +435,55 @@ def summarize(spec, rows):
     return {"value": sig(v, 6), "date": d, "prev": sig(prev[1], 6) if prev else None, "prev_date": prev[0] if prev else None,
             "year_ago": sig(ya[1], 6) if ya else None, "spark": spark(rows, spec["freq"]),
             "status": "stale" if age > FRESH[spec["freq"]] + lag else "ok"}
+
+
+HIST = os.path.join(STATE, "macro_look_history.json")
+TRACK = [("state", "Regime"), ("inflation", "Inflation"), ("inflation_dir", "Inflation direction"), ("policy", "Policy stance"),
+         ("fed_move", "The Fed"), ("growth", "Growth"), ("stress", "Financial stress"), ("selloff", "Sell-off"), ("fall", "S&P 500 from its high")]
+
+
+def snapshot(look, specials):
+    p = look["pieces"]
+    spx = next((r for r in ((specials.get("ladder") or {}).get("rows") or []) if r["key"] == "spx"), None)
+    return {"state": p.get("state"), "inflation": p.get("inflation"), "inflation_dir": p.get("inflation_dir"), "policy": p.get("policy"),
+            "fed_move": p.get("fed_move"), "growth": p.get("growth"), "stress": "on" if p.get("stress") else "off",
+            "selloff": (p.get("selloff") or {}).get("label") or "none", "fall": fall_band(spx["dd"]) if spx else None}
+
+
+def fall_band(dd):
+    for lim in (40, 30, 20, 10):
+        if -dd >= lim:
+            return f"{lim}% or more below"
+    return "less than 10% below"
+
+
+def remember(look, specials):
+    """Save today's labels (one entry per day, the latest run wins) and list what differs from a week earlier."""
+    try:
+        hist = json.load(open(HIST))
+    except Exception:  # noqa: BLE001
+        hist = []
+    today_ = datetime.now(timezone.utc).date().isoformat()
+    snap = {"date": today_, **snapshot(look, specials)}
+    hist = [h for h in hist if h["date"] != today_] + [snap]
+    hist = sorted(hist, key=lambda h: h["date"])[-400:]
+    with open(HIST, "w") as f:
+        json.dump(hist, f, indent=0)
+    # for each label, when it last changed and what it was before (only once the history shows a change)
+    last = {}
+    for k, _ in TRACK:
+        for a, b in zip(hist[-2::-1], hist[::-1]):
+            if a.get(k) is not None and a.get(k) != snap.get(k):
+                last[k] = {"date": b["date"], "from": a.get(k)}
+                break
+    cut = (D(today_) - timedelta(days=7)).isoformat()
+    old = [h for h in hist if h["date"] <= cut]
+    if not old:
+        return {"since": None, "first": hist[0]["date"], "items": [], "last": last}
+    base = old[-1]
+    items = [{"key": k, "what": name, "from": base.get(k), "to": snap.get(k)} for k, name in TRACK
+             if base.get(k) is not None and snap.get(k) is not None and base.get(k) != snap.get(k)]
+    return {"since": base["date"], "items": items, "last": last}
 
 
 def main():
@@ -488,6 +551,8 @@ def main():
     try:
         look = X.quick_look(by, specials, RULES)
         log("quick look")
+        look["changes"] = remember(look, specials)
+        log("what changed")
     except Exception as e:  # noqa: BLE001
         log("quick look", False, e)
         traceback.print_exc()

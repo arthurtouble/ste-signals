@@ -31,6 +31,6 @@ jobs:
         run: |
           git config user.name "signals-bot"
           git config user.email "signals-bot@users.noreply.github.com"
-          git add site/data/macro.json state/macro_cbgold.json
+          git add site/data/macro.json state/macro_cbgold.json state/macro_look_history.json
           git commit -m "Macro check $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push && break; sleep 5; done

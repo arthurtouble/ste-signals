@@ -5,6 +5,7 @@ import csv
 import difflib
 import html
 import io
+import bisect
 import json
 import math
 import os
@@ -781,8 +782,271 @@ def sp_units(by):
     return {"rows": rows}
 
 
+# ---------------------------------------------------------------- Treasury watch
+# The quarterly refunding is announced in a press release; update this after each one (dates and lines copied from the statement).
+REFUNDING = {
+    "last": "2026-11-04", "next": "2027-02-03",
+    "url": "https://home.treasury.gov/news/press-releases/sb0678",
+    "lines": [
+        "Coupon and FRN auction sizes unchanged for November 2026 to January 2027.",
+        "Treasury anticipates maintaining nominal coupon and FRN auction sizes for the next several quarters.",
+        "Buybacks this quarter: up to $70 billion of off-the-run securities for liquidity support and up to $25 billion in the 1-month to 2-year bucket for cash management.",
+        "The 7-year note becomes a quarterly new issue from March 2027.",
+    ],
+    "tga_peak_bn": 1025,
+}
+TERMS = [2, 3, 5, 7, 10, 20, 30]
+
+
+def _num(x):
+    try:
+        v = float(x)
+        return v if math.isfinite(v) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _term(s):
+    """'10-Year' -> 10; reopenings such as '9-Year 10-Month' -> 10."""
+    y = re.search(r"(\d+)-Year", s or "")
+    m = re.search(r"(\d+)-Month", s or "")
+    if not y:
+        return None
+    t = int(y.group(1)) + (1 if m and int(m.group(1)) > 0 else 0)
+    return t if t in TERMS else None
+
+
+def coupon_auctions():
+    rows = fd("v1/accounting/od/auctions_query", 900, sort="-auction_date",
+              extra="&filter=security_type:in:(Note,Bond),auction_date:gte:" + (today() - timedelta(days=4 * 365)).isoformat())
+    out = []
+    for r in rows:
+        if str(r.get("inflation_index_security", "")).lower() in ("yes", "y", "true"):
+            continue  # TIPS have their own demand pattern
+        if str(r.get("floating_rate", "")).lower() in ("yes", "y", "true"):
+            continue
+        t = _term(r.get("security_term"))
+        btc, tot = _num(r.get("bid_to_cover_ratio")), _num(r.get("comp_accepted")) or _num(r.get("total_accepted"))
+        if t is None or btc is None or not tot:
+            continue
+        ind_, dlr = _num(r.get("indirect_bidder_accepted")), _num(r.get("primary_dealer_accepted"))
+        out.append({"date": r["auction_date"], "term": t, "label": r.get("security_term"), "size_bn": r2((_num(r.get("offering_amt")) or 0) / 1e9, 1),
+                    "btc": r2(btc, 2), "indirect": r2(100 * ind_ / tot, 1) if ind_ is not None else None,
+                    "dealers": r2(100 * dlr / tot, 1) if dlr is not None else None, "yield": r2(_num(r.get("high_yield")), 3)})
+    if not out:
+        raise RuntimeError("no coupon auctions")
+    return sorted(out, key=lambda a: a["date"])
+
+
+def _avg(xs):
+    xs = [x for x in xs if x is not None]
+    return r2(sum(xs) / len(xs), 2) if xs else None
+
+
+def sp_treasury(by):
+    out = {"refunding": REFUNDING}
+    try:
+        A = coupon_auctions()
+        latest = []
+        for t in TERMS:
+            a = [x for x in A if x["term"] == t]
+            if not a:
+                continue
+            cur, prev = a[-1], a[-7:-1]
+            latest.append({**cur, "btc_avg": _avg([x["btc"] for x in prev]), "indirect_avg": _avg([x["indirect"] for x in prev]),
+                           "dealers_avg": _avg([x["dealers"] for x in prev]), "n_prev": len(prev)})
+        out["auctions"] = {"latest": latest, "recent": A[-12:][::-1]}
+    except Exception as e:  # noqa: BLE001
+        _log("treasury auctions", False, e)
+    try:
+        rows = fd("v1/accounting/od/buybacks_operations", 40, sort="-operation_date")
+        ops = [{"date": r["operation_date"], "type": r.get("operation_type"), "bucket": r.get("maturity_bucket"), "sec": r.get("security_type"),
+                "offered_bn": r2((_num(r.get("total_par_amt_offered")) or 0) / 1e9, 2), "accepted_bn": r2((_num(r.get("total_par_amt_accepted")) or 0) / 1e9, 2)}
+               for r in rows]
+        q0 = today().replace(day=1, month=3 * ((today().month - 1) // 3) + 1)  # calendar quarter start
+        last_ref = D(REFUNDING["last"])
+        out["buybacks"] = {"recent": ops[:8], "since_refunding_bn": r2(sum(o["accepted_bn"] or 0 for o in ops if D(o["date"]) > last_ref), 1),
+                           "since": REFUNDING["last"], "quarter_start": q0.isoformat()}
+    except Exception as e:  # noqa: BLE001
+        _log("treasury buybacks", False, e)
+    try:
+        lim = debt_limit_rows()
+        d, used, cap = lim[-1]
+        out["debt_limit"] = {"as_of": d, "subject_tn": r2(used, 3), "limit_tn": r2(cap, 3), "headroom_tn": r2(cap - used, 3)}
+    except Exception as e:  # noqa: BLE001
+        _log("treasury debt limit", False, e)
+    return out
+
+
+def bill_share():
+    rows = fd("v1/debt/mspd/mspd_table_1", 5000, extra="&filter=record_date:gte:2005-01-01,security_type_desc:in:(Marketable,Total%20Marketable)")
+    bills, tot = {}, {}
+    for r in rows:
+        v = _num(r.get("total_mil_amt"))
+        if v is None:
+            continue
+        if r.get("security_type_desc") == "Total Marketable":
+            tot[r["record_date"]] = v
+        elif r.get("security_type_desc") == "Marketable" and r.get("security_class_desc") == "Bills":
+            bills[r["record_date"]] = v
+    out = sorted((d, 100 * bills[d] / tot[d]) for d in bills if tot.get(d))
+    if not out:
+        raise RuntimeError("no bill share")
+    return out
+
+
+def tga():
+    rows = fd("v1/accounting/dts/operating_cash_balance", 2000,
+              extra="&filter=record_date:gte:2021-10-01,account_type:eq:Treasury%20General%20Account%20(TGA)%20Closing%20Balance")
+    out = []
+    for r in rows:
+        v = _num(r.get("close_today_bal")) or _num(r.get("open_today_bal"))  # the closing row keeps its balance in the opening column since 2022
+        if v is not None:
+            out.append((r["record_date"], v / 1000))  # millions -> billions
+    if not out:
+        raise RuntimeError("no TGA balance")
+    return sorted(out)
+
+
+def debt_limit_rows():
+    """(date, debt subject to limit $tn, statutory limit $tn) from the Daily Treasury Statement, table III-C."""
+    rows = fd("v1/accounting/dts/debt_subject_to_limit", 3000, extra="&filter=record_date:gte:2025-07-01")
+    by_d = {}
+    for r in rows:
+        v = _num(r.get("close_today_bal"))
+        if v is None:
+            continue
+        x = by_d.setdefault(r["record_date"], {"plus": 0.0, "minus": 0.0, "limit": None})
+        cat = r.get("debt_catg") or ""
+        if cat == "Statutory Debt Limit":
+            x["limit"] = v
+        elif cat in ("Debt Held by the Public", "Intragovernmental Holdings", "Other Debt Subject to Limit"):
+            x["plus"] += v
+        elif cat == "Debt Not Subject to Limit":
+            x["minus"] += abs(v)
+    out = sorted((d, (x["plus"] - x["minus"]) / 1e6, x["limit"] / 1e6) for d, x in by_d.items() if x["limit"] and x["plus"])
+    if not out:
+        raise RuntimeError("no debt limit rows")
+    return out
+
+
+def debt_headroom():
+    return [(d, cap - used) for d, used, cap in debt_limit_rows()]
+
+
+def foreign_share(fred):
+    return combine_q(fred("FDHBFIN", "1970-01-01"), fred("FYGFDPUN", "1970-01-01"), lambda a, b: 100 * a * 1000 / b)
+
+
+def combine_q(a, b, f):
+    bi = dict(b)
+    return [(d, f(v, bi[d])) for d, v in a if bi.get(d)]
+
+
+# ---------------------------------------------------------------- front page: cross-asset table
+# key, name, source, series, how changes are shown ("pct": % change, "bp": basis points, "pts": points), range window in years
+CROSS = [("spx", "S&P 500", "px", "spx", "pct", 1), ("acwi", "Global stocks (ACWI)", "px", "acwi", "pct", 1),
+         ("y10", "10-year Treasury yield", "fred", "DGS10", "bp", 10), ("curve", "Yield curve (10-year minus 2-year)", "fred", "T10Y2Y", "bp", 10),
+         ("real10", "Real 10-year yield", "fred", "DFII10", "bp", 10), ("hy", "High-yield spread", "fred", "BAMLH0A0HYM2", "bp", 10),
+         ("dollar", "Dollar (broad index)", "fred", "DTWEXBGS", "pct", 10), ("gold", "Gold", "px", "gold", "pct", 1),
+         ("btc", "Bitcoin", "px", "btc", "pct", 1), ("vix", "VIX", "fred", "VIXCLS", "pts", 10), ("oil", "Oil (WTI)", "fred", "DCOILWTICO", "pct", 10)]
+
+
+def _at(rows, dates, d, tol):
+    """Last row on or before date d, within tol days (rows ascending, dates = parallel list of date objects)."""
+    k = bisect.bisect_right(dates, d) - 1
+    if k < 0 or (d - dates[k]).days > tol:
+        return None
+    return rows[k]
+
+
+def _chg(kind, a, b):
+    if a is None or b is None:
+        return None
+    if kind == "pct":
+        return 100 * (a / b - 1) if b else None
+    return 100 * (a - b) if kind == "bp" else a - b
+
+
+def move_stats(rows, kind, days=30, years=10):
+    """Size of the latest change over `days` next to the same change measured each week over `years`:
+    rank = share of past changes at least as big (0.05 = bigger than 95% of them); sd = their standard deviation."""
+    dates = [D(d) for d, _ in rows]
+    end = dates[-1]
+    hist = []
+    t = end
+    while t >= end - timedelta(days=round(365.25 * years)):
+        a = _at(rows, dates, t, 6)
+        b = _at(rows, dates, t - timedelta(days=days), 8)
+        x = _chg(kind, a[1], b[1]) if a and b else None
+        if x is not None:
+            hist.append(x)
+        t -= timedelta(days=7)
+    if len(hist) < 30:
+        return None
+    cur = hist[0]
+    mu = sum(hist) / len(hist)
+    sd = math.sqrt(sum((x - mu) ** 2 for x in hist) / len(hist))
+    return {"rank": round(sum(1 for x in hist if abs(x) >= abs(cur)) / len(hist), 3), "sd": r2(sd, 3)}
+
+
+def sp_cross(by):
+    out = []
+    for key, name, src, sid, kind, yrs in CROSS:
+        try:
+            rows = px(sid) if src == "px" else _fred(sid, "2005-01-01")
+            rows = [(d, v) for d, v in rows if v is not None]
+            dates = [D(d) for d, _ in rows]
+            d, v = rows[-1]
+            end = dates[-1]
+            r = {"key": key, "name": name, "kind": kind, "as_of": d, "value": r2(v, 4), "window": yrs}
+            for lab, days, tol in (("w1", 7, 4), ("m1", 30, 6), ("y1", 365, 10)):
+                b = _at(rows, dates, end - timedelta(days=days), tol)
+                r[lab] = r2(_chg(kind, v, b[1]) if b else None, 2)
+            win = [x for dd, (_, x) in zip(dates, rows) if dd >= end - timedelta(days=round(365.25 * yrs))]
+            r["lo"], r["hi"] = r2(min(win), 4), r2(max(win), 4)
+            r["pctile"] = round(sum(1 for x in win if x <= v) / len(win), 3)
+            r["from"] = rows[next(k for k, dd in enumerate(dates) if dd >= end - timedelta(days=round(365.25 * yrs)))][0]
+            m = move_stats(rows, kind)
+            if m:
+                r["m1_rank"] = m["rank"]
+            q = move_stats(rows, kind, days=91)
+            if q:
+                r["sd3m"] = q["sd"]
+            r["spark"] = [[a, r2(b, 4)] for a, b in weekly([x for x, dd in zip(rows, dates) if dd >= end - timedelta(days=366)])]
+            out.append(r)
+        except Exception as e:  # noqa: BLE001
+            _log(f"cross {key}", False, e)
+    return {"rows": out}
+
+
+# ---------------------------------------------------------------- stocks and bonds: do bonds still cushion a stock fall?
+def stock_bond(days=126):
+    """Correlation of daily S&P 500 and long Treasury (TLT) price returns (dividends left out, which barely moves a daily correlation) over the
+    last `days` trading days, sampled at each month end and on the latest day."""
+    a, b = dict(px("spx")), dict(px("tlt"))
+    ds = sorted(set(a) & set(b))
+    ra, rb, dd = [], [], []
+    for p_, q in zip(ds, ds[1:]):
+        ra.append(a[q] / a[p_] - 1)
+        rb.append(b[q] / b[p_] - 1)
+        dd.append(q)
+    out = []
+    for i in range(days, len(dd) + 1):
+        if i < len(dd) and dd[i][:7] == dd[i - 1][:7]:
+            continue  # keep month ends and the last day
+        x, y = ra[i - days:i], rb[i - days:i]
+        mx, my = sum(x) / days, sum(y) / days
+        sxy = sum((u - mx) * (w - my) for u, w in zip(x, y))
+        sxx = sum((u - mx) ** 2 for u in x)
+        syy = sum((w - my) ** 2 for w in y)
+        if sxx and syy:
+            out.append((dd[i - 1], sxy / math.sqrt(sxx * syy)))
+    return out
+
+
 SPECIALS = [("regime", sp_regime), ("fed", sp_fed), ("statement", sp_statement), ("calendar", sp_calendar), ("feeds", sp_feeds),
-            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units)]
+            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units), ("cross", sp_cross), ("treasury", sp_treasury)]
 
 
 # ---------------------------------------------------------------- quick look: labels from the written rules, then plain sentences
@@ -885,7 +1149,7 @@ def quick_look(by, sp, RULES):
     if ir is not None:
         ins.append(f"Interest takes {fmt(ir, 0)} of federal tax receipts" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
     if spx:
-        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). Our dip rule says {spx['deploy']}% of the buffer should be invested.")
+        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). STE's playbook starts adding to stocks at a 10% fall.")
     sg = by.get("spx_gold") or {}
     if sg.get("value") is not None and sg.get("year_ago"):
         ch = 100 * (sg["value"] / sg["year_ago"] - 1)
