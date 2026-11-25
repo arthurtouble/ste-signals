@@ -9,6 +9,6 @@
 "growth": "expanding",
 "stress": "off",
 "selloff": "none",
-"deploy": "0% of the buffer"
+"fall": "less than 10% below"
 }
 ]
