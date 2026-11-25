@@ -519,6 +519,184 @@
     c.appendChild(el('div', 'cap', sub || '')); return gloss(c);
   }
 
+
+  // ---------- front page (index.html): what changed, tripwires, odds, markets, the next 14 days, playbook
+  var sgn = function (v, n, unit) { return (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), n) + (unit || ''); };
+  function crossFmt(r, v) {
+    if (r.kind === 'bp') return num(v, 2) + '%';
+    if (r.key === 'vix') return num(v, 1);
+    if (r.key === 'oil') return '$' + num(v, 2);
+    return num(v, v >= 1000 ? 0 : 2);
+  }
+  function crossChg(r, v) {
+    if (v == null) return '';
+    if (r.kind === 'bp') return sgn(Math.round(v), 0, ' bp');
+    if (r.kind === 'pts') return sgn(v, 1);
+    return sgn(v, 1, '%');
+  }
+  var UNUSUAL = 0.1;
+  function crossCard(X) {
+    var c = el('div', 'card wide cross');
+    c.appendChild(lab('Markets', 'Level: latest close. Changes over 1 week, 1 month and 1 year: percent for prices, basis points for yields and spreads, points for the VIX. A dot marks a 1-month move bigger than 90% of 1-month moves over the past 10 years. Range: where today sits between the low and the high, over 52 weeks for prices and 10 years for yields, spreads, the dollar, the VIX and oil. Sources: FRED, Twelve Data and the S&P 500 closes used for the odds.'));
+    var tw = el('div', 'tw'), t = el('table', 'xt');
+    t.innerHTML = '<thead><tr><th>Market</th><th class="r">Level</th><th class="r desk">1 week</th><th class="r">1 month</th><th class="r">1 year</th><th class="desk">Range</th><th class="desk">Past year</th></tr></thead>';
+    var tb = el('tbody');
+    X.rows.forEach(function (r) {
+      var tr = el('tr'), odd = r.m1_rank != null && r.m1_rank <= UNUSUAL;
+      var nm = el('td'); nm.appendChild(el('span', 'nog', r.name)); nm.appendChild(el('div', 'cap', day(r.as_of).replace(/ 20\d\d$/, ''))); tr.appendChild(nm);
+      tr.appendChild(el('td', 'num', crossFmt(r, r.value)));
+      tr.appendChild(el('td', 'num desk', crossChg(r, r.w1)));
+      var m = el('td', 'num' + (odd ? ' odd' : ''), crossChg(r, r.m1));
+      if (odd) { m.dataset.tip = 'Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.'; m.tabIndex = 0; }
+      tr.appendChild(m);
+      tr.appendChild(el('td', 'num', crossChg(r, r.y1)));
+      var rg = el('td', 'desk'), bar = el('div', 'rng'), dot = el('i');
+      var pos = r.hi > r.lo ? (r.value - r.lo) / (r.hi - r.lo) : 0.5; dot.style.left = (100 * pos) + '%'; bar.appendChild(dot); rg.appendChild(bar);
+      rg.dataset.tip = (r.window === 1 ? '52-week' : r.window + '-year') + ' range: low ' + crossFmt(r, r.lo) + ', high ' + crossFmt(r, r.hi) + '. Today is above ' + Math.round(100 * r.pctile) + '% of daily closes since ' + day(r.from) + '.';
+      tr.appendChild(rg);
+      var sk = el('td', 'desk skc'); if (r.spark && r.spark.length > 1) sk.appendChild(spark(r.spark, {h: 26, label: function (q) { return day(q[0]) + ': ' + crossFmt(r, q[1]); }})); tr.appendChild(sk);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); tw.appendChild(t); c.appendChild(tw);
+    return c;
+  }
+
+  function wireNow(w) {
+    if (w.key.indexOf('ladder_') === 0) return num(Math.abs(w.now), 1) + '% below the high';
+    if (w.unit === '%') return num(w.now, 2) + '%';
+    return num(w.now, 2);
+  }
+  function wiresCard(W) {
+    var c = el('div', 'card tripc');
+    c.appendChild(lab('Tripwires: how close our rules are to switching', 'Each line is a threshold from our written rules (Method tab of the Macro page) or the dip rule. Closest first. The bar fills as the reading nears the line, measured in typical 3-month moves of that reading over its recent history: an empty bar is 3 or more typical moves away. Lines already crossed are listed first.'));
+    var ul = el('ul', 'wires');
+    W.forEach(function (w, k) {
+      var li = el('li', (w.crossed ? 'crossed' : '') + (k >= 6 ? ' more' : ''));
+      var top = el('div', 'wt'); var nm = el('span', null, w.name); nm.appendChild(info(w.means + ' (' + w.src + ')')); top.appendChild(nm);
+      top.appendChild(el('span', 'wn nog', w.crossed ? 'Crossed' : wireNow(w))); li.appendChild(top);
+      var bar = el('div', 'wbar'), f = el('i'); f.style.width = (w.crossed ? 100 : w.moves == null ? 0 : Math.max(3, 100 * (1 - Math.min(3, w.moves) / 3))) + '%'; bar.appendChild(f); li.appendChild(bar);
+      var gapTxt;
+      if (w.key.indexOf('ladder_') === 0) gapTxt = 'Next rung at ' + num(w.level, w.level >= 1000 ? 0 : 2) + ', ' + num(w.gap, 1) + '% lower. ' + w.means;
+      else if (w.crossed) gapTxt = 'Now ' + wireNow(w) + ', past the line by ' + num(w.gap, 2) + (w.unit === '%' ? ' points' : '') + '. ' + w.means;
+      else gapTxt = num(w.gap, 2) + (w.unit === '%' ? ' points' : '') + ' to go' + (w.moves != null ? ', about ' + num(w.moves, 1) + ' typical 3-month moves' : '') + '.';
+      li.appendChild(el('div', 'cap', gapTxt));
+      ul.appendChild(li);
+    });
+    c.appendChild(ul);
+    if (W.length > 6) { var mb = el('button', 'morebtn', 'Show all ' + W.length); mb.type = 'button'; mb.style.display = 'block'; mb.addEventListener('click', function () { c.classList.add('open'); mb.remove(); }); c.appendChild(mb); }
+    return gloss(c);
+  }
+
+  function oddsCard(O) {
+    var c = el('div', 'card oddsc');
+    c.appendChild(lab('Top and bottom odds', 'How often each asset was higher (bottom odds) or lower (top odds) over the next year after past readings like today\'s, next to its normal rate. Highlighted: 10 points or more above normal. Details and every signal are on the Odds page.'));
+    c.appendChild(el('div', 'read', O.takeaway || ''));
+    var t = el('table', 'nc'), h = '<thead><tr><th>Asset</th><th class="r">Bottom</th><th class="r">Top</th></tr></thead><tbody>';
+    var cell = function (x, col) {
+      if (!x) return '<td class="num cap">no tested signal</td>';
+      var lift = x.est - x.base >= 0.10;
+      return '<td class="num"><b' + (lift ? ' style="color:' + col + '"' : '') + '>' + Math.round(100 * x.est) + '%</b> <span class="cap">vs ' + Math.round(100 * x.base) + '%</span></td>';
+    };
+    (O.assets || []).forEach(function (a) { h += '<tr><td>' + a.name + '</td>' + cell(a.bottom, 'var(--ok)') + cell(a.top, 'var(--bad)') + '</tr>'; });
+    t.innerHTML = h + '</tbody>'; var tw = el('div', 'tw'); tw.appendChild(t); c.appendChild(tw);
+    var a = el('a', 'more', 'All odds and signals'); a.href = 'odds'; c.appendChild(a);
+    return c;
+  }
+
+  function aheadCard(M) {
+    var c = el('div', 'card');
+    c.appendChild(lab('Next 14 days', 'US releases come out at 8:30 New York time (17:30 Dubai in winter). Expected: the Cleveland Fed nowcast for CPI and PCE (month over month). Fed meetings end with a statement at 14:00 New York time.'));
+    var t0 = todayLocal(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), ev = [];
+    var nc = {}; ((M.nowcast || {}).measures || []).forEach(function (m) { nc[m.key] = m; });
+    var exp = function (a, b) { var x = nc[a] && nc[a].next, y = nc[b] && nc[b].next; return x ? 'Expected ' + p2(x.nowcast_m) + (y ? ', core ' + p2(y.nowcast_m) : '') + ' m/m (' + mon(x.month).split(' ')[0] + ' data)' : ''; };
+    ((M.calendar || {}).releases || []).forEach(function (r) {
+      if (!r.next || r.next < t0 || r.next > lim) return;
+      var note = /^CPI/.test(r.name) ? exp('cpi', 'core_cpi') : /^PCE/.test(r.name) ? exp('pce', 'core_pce') : '';
+      ev.push({d: r.next, name: r.name, note: note});
+    });
+    ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date >= t0 && m.date <= lim) ev.push({d: m.date, name: 'Fed decision', note: m.sep ? 'With new projections and dot plot' : ''}); });
+    ev.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    var ul = el('ul', 'ahead');
+    if (!ev.length) ul.appendChild(el('li', 'cap', 'No scheduled releases we track in the next 14 days.'));
+    ev.forEach(function (e) {
+      var li = el('li'); var dd = new Date(e.d + 'T12:00:00Z');
+      li.appendChild(el('span', 'ad', e.d === t0 ? 'Today' : dd.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'})));
+      var b = el('span', 'an'); b.appendChild(el('b', null, e.name)); if (e.note) b.appendChild(el('div', 'cap', e.note)); li.appendChild(b); ul.appendChild(li);
+    });
+    c.appendChild(ul);
+    return gloss(c);
+  }
+
+  function playCard(M, by) {
+    var c = el('div', 'card');
+    c.appendChild(lab('Playbook', 'Dip rule: 25, 50, 75 and 100% of the buffer at falls of 10, 20, 30 and 40% from the high. In gold: price returns measured in ounces of gold instead of dollars, because we report results in both. Stocks and bonds: the 6-month correlation of daily returns.'));
+    var ul = el('ul', 'list');
+    var add = function (h) { var li = el('li'); li.innerHTML = h; ul.appendChild(li); };
+    ((M.ladder || {}).rows || []).forEach(function (r) {
+      add('<b>' + r.name.split(' (')[0] + ':</b> ' + num(Math.abs(r.dd), 1) + '% below its high · dip rule ' + r.deploy + '% of the buffer' + (r.next ? ' · ' + r.next.deploy + '% at ' + num(r.next.level, r.next.level >= 1000 ? 0 : 2) : ''));
+    });
+    var u = ((M.units || {}).rows || []).filter(function (r) { return r.key === 'acwi'; })[0];
+    if (u) add('<b>Global stocks in gold:</b> ' + [['1', '1 year'], ['5', '5 years'], ['10', '10 years']].map(function (k) { return u['gold_' + k[0]] == null ? '' : pc(u['gold_' + k[0]]) + ' over ' + k[1]; }).filter(Boolean).join(', ') + ' <span class="cap">(in dollars ' + pc(u.usd_1) + ' over 1 year)</span>');
+    var sb = by.stock_bond;
+    if (sb && sb.value != null) add('<b>Stocks and bonds:</b> correlation ' + num(sb.value, 2) + ', ' + (sb.value > 0 ? 'moving together, so bonds are not cushioning stocks' : 'moving apart, so bonds still cushion a stock fall'));
+    if (M.trend) add('<b>Trend:</b> ' + M.trend.up + ' of ' + M.trend.n + ' asset classes above their 40-week average');
+    c.appendChild(ul);
+    var a = el('a', 'more', 'Playbook tab'); a.href = 'macro#playbook'; c.appendChild(a);
+    return gloss(c);
+  }
+
+  function changedCard(L, X, N) {
+    var c = el('div', 'card wide changed');
+    var ch = L.changes || {};
+    c.appendChild(lab('What changed', 'Labels: our regime labels today against the same labels a week earlier. Moves: markets whose 1-month move is bigger than 90% of 1-month moves over the past 10 years. Inflation: the latest CPI or PCE release against the Cleveland Fed nowcast.'));
+    var ul = el('ul', 'list');
+    var add = function (h) { var li = el('li'); li.innerHTML = h; ul.appendChild(li); };
+    if (ch.since) {
+      if (ch.items.length) ch.items.forEach(function (x) { add('<b>' + x.what + ':</b> ' + x.from + ' → ' + x.to + ' <span class="cap">since ' + day(ch.since).replace(/ 20\d\d$/, '') + '</span>'); });
+      else add('<b>Labels:</b> no change since ' + day(ch.since).replace(/ 20\d\d$/, '') + '.');
+    } else if (ch.first) {
+      add('<b>Labels:</b> tracked from ' + day(ch.first).replace(/ 20\d\d$/, '') + '. The first week-on-week comparison appears on ' + day(new Date(Date.parse(ch.first) + 7 * 864e5).toISOString()).replace(/ 20\d\d$/, '') + '.');
+    }
+    ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; }).forEach(function (r) {
+      add('<b>' + r.name + ':</b> ' + crossChg(r, r.m1) + ' in a month, bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of monthly moves over 10 years');
+    });
+    if (N && N.measures) {
+      var by = {}; N.measures.forEach(function (m) { by[m.key] = m; });
+      var best = null;
+      [['cpi', 'core_cpi', 'CPI'], ['pce', 'core_pce', 'PCE']].forEach(function (g) {
+        var hm = by[g[0]], cm = by[g[1]]; if (!hm || !cm || !hm.history.length || !cm.history.length) return;
+        var H = hm.history[hm.history.length - 1], C = cm.history[cm.history.length - 1];
+        if (!best || H.released > best.H.released) best = {H: H, C: C, cm: cm, name: g[2]};
+      });
+      if (best) {
+        var s = surp(best.C, 'm', typical(best.cm, 'm'));
+        add('<b>' + mon(best.H.month).split(' ')[0] + ' ' + best.name + '</b> <span class="cap">(' + day(best.H.released).replace(/ 20\d\d$/, '') + ')</span>: ' + p2(best.H.actual_m) + ' vs ' + p2(best.H.nowcast_m) + ' expected; core ' + p2(best.C.actual_m) + ' vs ' + p2(best.C.nowcast_m) + (s.word ? ', ' + (s.word === 'in line' ? 'in line' : s.word + ' than expected') : ''));
+      }
+    }
+    c.appendChild(ul);
+    return gloss(c);
+  }
+
+  function frontPage(M, O, by, L) {
+    var Q = $('panels');
+    Q.appendChild(changedCard(L, M.cross, M.nowcast));
+    var g1 = el('div', 'grid two'); Q.appendChild(g1);
+    if (L.tripwires && L.tripwires.length) g1.appendChild(wiresCard(L.tripwires));
+    if (O) g1.appendChild(oddsCard(O));
+    if (M.cross && M.cross.rows && M.cross.rows.length) { var g2 = el('div', 'grid'); g2.appendChild(crossCard(M.cross)); Q.appendChild(g2); }
+    var g3 = el('div', 'grid two'); Q.appendChild(g3);
+    g3.appendChild(aheadCard(M)); g3.appendChild(playCard(M, by));
+    var go = function (g, id) { location.href = 'macro#' + g + '/' + id; };
+    var mv = M.indicators.filter(function (i) { return !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
+      .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
+    if (mv.length) {
+      var h2 = el('h2', null, 'Biggest moves in the macro data'); h2.appendChild(info('Indicators whose change over the past year is unusually large next to their own 1-year changes over the period on the chart (in the top tenth). Ranked by size. Tap a card to open it on the Macro page.')); Q.appendChild(h2);
+      var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
+      mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, 'bigger 1-year move than ' + Math.round(100 * (1 - x.z.rank)) + '% of its history')); });
+    }
+    var more = el('p', 'cap'); more.innerHTML = 'More: the <a href="macro">Macro page</a> has about 80 indicators by theme, the <a href="odds">Odds page</a> every tested signal, and the <a href="evidence">Evidence page</a> the tests and data status.'; Q.appendChild(more);
+  }
+
   // ---------- page
   var KEY = ['core_pce', 'cpi', 'fwd5y5', 'unrate', 'mkt_path', 'm2', 'net_liq', 'hy', 'real10', 'interest_receipts', 'spx_gold', 'gold'];
   var SHORT = {inflation: 'Inflation', fed: 'The Fed', money: 'Money and credit', debt: 'Debt and repression', scarce: 'Scarce assets', global: 'Dollar and global', playbook: 'Playbook'};
@@ -531,6 +709,10 @@
     var t = new Date(M.generated_at), fails = M.indicators.filter(function (i) { return i.status === 'carried' || i.status === 'failed'; }).length;
     $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) + ' · ' + M.indicators.length + ' indicators' + (fails ? ' · ' + fails + ' carried forward or missing' : '');
 
+    if (document.body.dataset.page === 'today') {
+      fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
+      return;
+    }
     var tabs = $('tabs'), panels = $('panels'), PAN = {};
     function addTab(k, name) {
       var b = el('button', null, name); b.type = 'button'; b.dataset.k = k; b.setAttribute('role', 'tab'); tabs.appendChild(b);
@@ -539,7 +721,7 @@
       return p;
     }
     function open(k, target) {
-      if (!PAN[k]) k = 'look';
+      if (!PAN[k]) k = 'inflation';
       hide();
       [].forEach.call(tabs.children, function (b) { var on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on && b.scrollIntoView) b.scrollIntoView({block: 'nearest', inline: 'nearest'}); });
       Object.keys(PAN).forEach(function (x) { PAN[x].hidden = x !== k; });
@@ -547,36 +729,6 @@
       if (target) { var e2 = $(target); if (e2) { e2.scrollIntoView({block: 'center'}); e2.classList.remove('flash'); void e2.offsetWidth; e2.classList.add('flash'); } }
       else if (tabs.getBoundingClientRect().top < 0) tabs.scrollIntoView();
     }
-
-    // Quick look
-    var Q = addTab('look', 'Quick look');
-    var K = el('section', 'kpis'); Q.appendChild(K);
-    var stCol = P.state === 'Normal times' ? 'var(--ok)' : 'var(--bad)';
-    K.appendChild(kpi('Regime', P.state || 'n/a', P.growth ? 'Growth ' + P.growth + (P.stress ? ' · stress on' : ' · no financial stress') : '', stCol, true));
-    var cp = by.core_pce || {};
-    K.appendChild(kpi('Core PCE inflation', fmt(cp.value, '%', 1), (P.inflation || '') + (P.inflation_dir ? ', ' + P.inflation_dir : '') + ' · target 2%', cp.value > 3 ? 'var(--bad)' : cp.value > 2.5 ? 'var(--near)' : 'var(--ok)'));
-    if (M.fed) K.appendChild(kpi('Fed funds target', M.fed.target[0].toFixed(2) + ' to ' + M.fed.target[1].toFixed(2) + '%', 'Fed ' + P.fed_move + (P.policy ? ' · policy ' + P.policy : ''), null, true));
-    var sp = M.ladder && M.ladder.rows && M.ladder.rows.filter(function (r) { return r.key === 'spx'; })[0];
-    if (sp) K.appendChild(kpi('Dip rule (S&P 500)', sp.deploy + '% of buffer', num(Math.abs(sp.dd), 1) + '% below the high' + (P.selloff && P.selloff.active ? ' · ' + P.selloff.label.toLowerCase() : ''), sp.deploy ? 'var(--c0)' : null));
-    var rt = by.real_tbill || {};
-    K.appendChild(kpi('Cash after inflation', fmt(rt.value, '%', 2), '3-month T-bill minus CPI', rt.value < 0 ? 'var(--bad)' : 'var(--ok)'));
-    var look = el('div', 'card look'); look.appendChild(lab('What the data says')); var ul = el('ul');
-    (L.insights || []).forEach(function (x, k) { ul.appendChild(gloss(el('li', k >= 4 ? 'more' : null, x))); }); look.appendChild(ul);
-    if ((L.insights || []).length > 4) { var mb = el('button', 'morebtn', 'Show all ' + L.insights.length); mb.type = 'button'; mb.addEventListener('click', function () { look.classList.add('open'); mb.remove(); }); look.appendChild(mb); }
-    Q.appendChild(look);
-    if (M.nowcast && M.nowcast.measures) { var ng = el('div', 'grid'); ng.appendChild(nextCard(M.nowcast, true)); Q.appendChild(ng); ng.style.marginBottom = '12px'; }
-    if (M.regime) { var qg = el('div', 'grid'); qg.appendChild(regimeChart(M.regime, {range: '50', h: 220})); Q.appendChild(qg); }
-    var h1 = el('h2', null, 'Key indicators'); h1.appendChild(info('The readings that matter most for the STE Foundations playbook: inflation, the Fed, money, government debt and scarce assets. Tap a card to open it with the rest of its section.')); Q.appendChild(h1);
-    var kg = el('div', 'grid mini-grid'); Q.appendChild(kg);
-    KEY.forEach(function (id) { if (by[id]) kg.appendChild(miniCard(by[id], open)); });
-    var mv = M.indicators.filter(function (i) { return KEY.indexOf(i.id) < 0 && !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
-      .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
-    if (mv.length) {
-      var h2 = el('h2', null, 'Biggest moves'); h2.appendChild(info('Indicators whose change over the past year is unusually large next to their own 1-year changes over the period on the chart (in the top tenth). Ranked by size. Key indicators above are left out.')); Q.appendChild(h2);
-      var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
-      mv.forEach(function (x) { mg.appendChild(miniCard(x.i, open, 'bigger 1-year move than ' + Math.round(100 * (1 - x.z.rank)) + '% of its history')); });
-    }
-    Q.appendChild(gloss(bandLegend()));
 
     // one tab per section
     Object.keys(M.groups).forEach(function (g) {
@@ -614,8 +766,11 @@
     add('Regime', R.state); add('Inflation level', R.inflation_bands.map(function (b) { return b[2] + ': ' + (b[0] == null ? 'under ' + b[1] : b[1] == null ? b[0] + ' or more' : b[0] + ' to ' + b[1]) + '%'; }).join(' · ') + ' (core PCE, 12 months). Charts of inflation rates are shaded with the same bands.');
     add('Inflation direction', R.inflation_direction); add('Policy stance', R.policy_stance); add('Growth', R.growth); add('Financial stress', R.stress);
     add('Sell-off type', R.selloff); add('Dip rule', R.ladder.map(function (x) { return x[1] + '% of the buffer at a ' + x[0] + '% fall'; }).join(' · ') + '.'); add('Taylor rule', R.taylor);
-    add('Biggest moves', 'On the quick look: indicators whose 1-year change is in the top tenth of their own 1-year changes over the chart period, largest first.');
+    add('Stocks and bonds', R.stock_bond || '');
+    add('Tripwires', 'On the front page: each threshold above and the next step of the dip rule, with the gap measured in typical 3-month moves of that reading.');
+    add('Biggest moves', 'On the front page: indicators whose 1-year change is in the top tenth of their own 1-year changes over the chart period, largest first.');
 
-    open((location.hash || '').slice(1) || 'look');
+    var hs = (location.hash || '').slice(1).split('/');
+    open(hs[0] || 'inflation', hs[1]);
   }).catch(function (e) { $('headline').textContent = 'Data failed to load. Try again in a minute.'; $('headline').className = 'lede err'; console.error(e); });
 })();

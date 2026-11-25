@@ -5,6 +5,7 @@ import csv
 import difflib
 import html
 import io
+import bisect
 import json
 import math
 import os
@@ -781,8 +782,166 @@ def sp_units(by):
     return {"rows": rows}
 
 
+# ---------------------------------------------------------------- front page: cross-asset table
+# key, name, source, series, how changes are shown ("pct": % change, "bp": basis points, "pts": points), range window in years
+CROSS = [("spx", "S&P 500", "px", "spx", "pct", 1), ("acwi", "Global stocks (ACWI)", "px", "acwi", "pct", 1),
+         ("y10", "10-year Treasury yield", "fred", "DGS10", "bp", 10), ("curve", "Yield curve (10-year minus 2-year)", "fred", "T10Y2Y", "bp", 10),
+         ("real10", "Real 10-year yield", "fred", "DFII10", "bp", 10), ("hy", "High-yield spread", "fred", "BAMLH0A0HYM2", "bp", 10),
+         ("dollar", "Dollar (broad index)", "fred", "DTWEXBGS", "pct", 10), ("gold", "Gold", "px", "gold", "pct", 1),
+         ("btc", "Bitcoin", "px", "btc", "pct", 1), ("vix", "VIX", "fred", "VIXCLS", "pts", 10), ("oil", "Oil (WTI)", "fred", "DCOILWTICO", "pct", 10)]
+
+
+def _at(rows, dates, d, tol):
+    """Last row on or before date d, within tol days (rows ascending, dates = parallel list of date objects)."""
+    k = bisect.bisect_right(dates, d) - 1
+    if k < 0 or (d - dates[k]).days > tol:
+        return None
+    return rows[k]
+
+
+def _chg(kind, a, b):
+    if a is None or b is None:
+        return None
+    if kind == "pct":
+        return 100 * (a / b - 1) if b else None
+    return 100 * (a - b) if kind == "bp" else a - b
+
+
+def move_stats(rows, kind, days=30, years=10):
+    """Size of the latest change over `days` next to the same change measured each week over `years`:
+    rank = share of past changes at least as big (0.05 = bigger than 95% of them); sd = their standard deviation."""
+    dates = [D(d) for d, _ in rows]
+    end = dates[-1]
+    hist = []
+    t = end
+    while t >= end - timedelta(days=round(365.25 * years)):
+        a = _at(rows, dates, t, 6)
+        b = _at(rows, dates, t - timedelta(days=days), 8)
+        x = _chg(kind, a[1], b[1]) if a and b else None
+        if x is not None:
+            hist.append(x)
+        t -= timedelta(days=7)
+    if len(hist) < 30:
+        return None
+    cur = hist[0]
+    mu = sum(hist) / len(hist)
+    sd = math.sqrt(sum((x - mu) ** 2 for x in hist) / len(hist))
+    return {"rank": round(sum(1 for x in hist if abs(x) >= abs(cur)) / len(hist), 3), "sd": r2(sd, 3)}
+
+
+def sp_cross(by):
+    out = []
+    for key, name, src, sid, kind, yrs in CROSS:
+        try:
+            rows = px(sid) if src == "px" else _fred(sid, "2005-01-01")
+            rows = [(d, v) for d, v in rows if v is not None]
+            dates = [D(d) for d, _ in rows]
+            d, v = rows[-1]
+            end = dates[-1]
+            r = {"key": key, "name": name, "kind": kind, "as_of": d, "value": r2(v, 4), "window": yrs}
+            for lab, days, tol in (("w1", 7, 4), ("m1", 30, 6), ("y1", 365, 10)):
+                b = _at(rows, dates, end - timedelta(days=days), tol)
+                r[lab] = r2(_chg(kind, v, b[1]) if b else None, 2)
+            win = [x for dd, (_, x) in zip(dates, rows) if dd >= end - timedelta(days=round(365.25 * yrs))]
+            r["lo"], r["hi"] = r2(min(win), 4), r2(max(win), 4)
+            r["pctile"] = round(sum(1 for x in win if x <= v) / len(win), 3)
+            r["from"] = rows[next(k for k, dd in enumerate(dates) if dd >= end - timedelta(days=round(365.25 * yrs)))][0]
+            m = move_stats(rows, kind)
+            if m:
+                r["m1_rank"] = m["rank"]
+            q = move_stats(rows, kind, days=91)
+            if q:
+                r["sd3m"] = q["sd"]
+            r["spark"] = [[a, r2(b, 4)] for a, b in weekly([x for x, dd in zip(rows, dates) if dd >= end - timedelta(days=366)])]
+            out.append(r)
+        except Exception as e:  # noqa: BLE001
+            _log(f"cross {key}", False, e)
+    return {"rows": out}
+
+
+# ---------------------------------------------------------------- stocks and bonds: do bonds still cushion a stock fall?
+def stock_bond(days=126):
+    """Correlation of daily S&P 500 and long Treasury (TLT) price returns (dividends left out, which barely moves a daily correlation) over the
+    last `days` trading days, sampled at each month end and on the latest day."""
+    a, b = dict(px("spx")), dict(px("tlt"))
+    ds = sorted(set(a) & set(b))
+    ra, rb, dd = [], [], []
+    for p_, q in zip(ds, ds[1:]):
+        ra.append(a[q] / a[p_] - 1)
+        rb.append(b[q] / b[p_] - 1)
+        dd.append(q)
+    out = []
+    for i in range(days, len(dd) + 1):
+        if i < len(dd) and dd[i][:7] == dd[i - 1][:7]:
+            continue  # keep month ends and the last day
+        x, y = ra[i - days:i], rb[i - days:i]
+        mx, my = sum(x) / days, sum(y) / days
+        sxy = sum((u - mx) * (w - my) for u, w in zip(x, y))
+        sxx = sum((u - mx) ** 2 for u in x)
+        syy = sum((w - my) ** 2 for w in y)
+        if sxx and syy:
+            out.append((dd[i - 1], sxy / math.sqrt(sxx * syy)))
+    return out
+
+
+# ---------------------------------------------------------------- tripwires: how far each written rule is from switching
+def _sd_spark(i):
+    sk = [r for r in (i or {}).get("spark") or [] if r[1] is not None]
+    if len(sk) < 20:
+        return None
+    step = 13 if i.get("freq") in ("d", "w") else 3 if i.get("freq") == "m" else 1
+    ch = [sk[k][1] - sk[k - step][1] for k in range(step, len(sk))]
+    if len(ch) < 10:
+        return None
+    mu = sum(ch) / len(ch)
+    return math.sqrt(sum((x - mu) ** 2 for x in ch) / len(ch))
+
+
+def tripwires(by, sp, vix):
+    """One row per written threshold: the reading now, the line, and the gap in units of a typical 3-month move."""
+    rows = []
+    cross = {r["key"]: r for r in ((sp.get("cross") or {}).get("rows") or [])}
+
+    def add(key, name, now, line, above, unit, sd, means, src):
+        if now is None:
+            return
+        crossed = now >= line if above else now <= line
+        gap = abs(line - now)
+        rows.append({"key": key, "name": name, "now": r2(now, 3), "line": line, "above": above, "unit": unit, "crossed": crossed,
+                     "gap": r2(gap, 3), "moves": r2(gap / sd, 2) if sd else None, "means": means, "src": src})
+
+    from macro import RULES  # noqa: PLC0415
+    for r in ((sp.get("ladder") or {}).get("rows") or []):
+        if not r.get("next"):
+            continue
+        sd = (cross.get(r["key"]) or {}).get("sd3m")
+        gap_pct = 100 * (1 - r["next"]["level"] / r["close"])
+        rows.append({"key": "ladder_" + r["key"], "name": f"Dip rule: {r['name'].split(' (')[0]} {r['next']['fall']}% below its high",
+                     "now": r2(r["dd"], 2), "line": -r["next"]["fall"], "above": False, "unit": "%", "crossed": False,
+                     "gap": r2(gap_pct, 2), "moves": r2(gap_pct / sd, 2) if sd else None, "level": r["next"]["level"],
+                     "means": f"Invest {r['next']['deploy']}% of the buffer.", "src": "Dip rule"})
+    add("vix", "VIX at 30", vix, 30, True, "pts", (cross.get("vix") or {}).get("sd3m"), "Financial stress: our stress rule switches on.", "Stress rule")
+    hy = by.get("hy") or {}
+    add("hy", "High-yield spread at 6%", hy.get("value"), 6, True, "%", _sd_spark(hy), "Financial stress: our stress rule switches on.", "Stress rule")
+    fsi = by.get("stlfsi") or {}
+    add("stlfsi", "St. Louis Fed financial stress index at 1", fsi.get("value"), 1, True, "", _sd_spark(fsi), "Financial stress: our stress rule switches on.", "Stress rule")
+    sahm = by.get("sahm") or {}
+    add("sahm", "Sahm rule at 0.5", sahm.get("value"), 0.5, True, "pts", _sd_spark(sahm), "Growth label turns to recession warning.", "Growth rule")
+    core = by.get("core_pce") or {}
+    add("core35", "Core PCE inflation at 3.5%", core.get("value"), 3.5, True, "%", _sd_spark(core), "Regime turns to inflation crisis risk.", "Regime rule")
+    add("core3", "Core PCE inflation at 3%", core.get("value"), 3.0, True, "%", _sd_spark(core),
+        "Above it, a sell-off counts as an inflation sell-off and the Fed has less room to rescue, so we deploy more gradually.", "Sell-off rule")
+    cpi = by.get("cpi") or {}
+    add("cpi5", "CPI inflation at 5%", cpi.get("value"), 5, True, "%", _sd_spark(cpi), "Regime turns to inflation crisis risk.", "Regime rule")
+    sb = by.get("stock_bond") or {}
+    add("stock_bond", "Stocks and bonds moving together", sb.get("value"), 0, True, "", _sd_spark(sb),
+        "Bonds stop cushioning a stock fall, which is when scarce assets matter most.", "Context, not a rule")
+    rows.sort(key=lambda r: (not r["crossed"], r["moves"] if r["moves"] is not None else 99))
+    return rows
+
+
 SPECIALS = [("regime", sp_regime), ("fed", sp_fed), ("statement", sp_statement), ("calendar", sp_calendar), ("feeds", sp_feeds),
-            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units)]
+            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units), ("cross", sp_cross)]
 
 
 # ---------------------------------------------------------------- quick look: labels from the written rules, then plain sentences

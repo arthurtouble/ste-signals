@@ -3,38 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Top &amp; Bottom Signals</title>
-<meta name="description" content="Odds that Bitcoin, gold, the S&amp;P 500 and four megatrends are near a bottom or a top, from tested signals, updated twice daily.">
+<title>STE Signals</title>
+<meta name="description" content="What matters today for a family office investing the STE way: the macro regime and what changed, tripwires, markets, the week ahead and the top and bottom odds. Updated twice daily.">
 <link rel="icon" href="https://ste.fund/img/favicon-32x32.png" sizes="32x32">
 <link rel="preload" href="assets/fonts/BrilliantCutPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/theme.js"></script>
 </head>
-<body>
+<body data-page="today">
 <div class="wrap">
-  <nav class="top"><a class="brand" href="https://ste.fund/" aria-label="STE home page"><b>STE</b><i aria-hidden="true">/</i><span>Signals</span></a><span class="navr"><a href="./" class="on">Odds</a> <a href="macro">Macro</a> <a href="evidence">Evidence<span class="long"> &amp; data</span></a> <button type="button" class="theme" id="theme" aria-label="Switch between light and dark"></button></span></nav>
+  <nav class="top"><a class="brand" href="https://ste.fund/" aria-label="STE home page"><b>STE</b><i aria-hidden="true">/</i><span>Signals</span></a><span class="navr"><a href="./" class="on">Today</a> <a href="odds">Odds</a> <a href="macro">Macro</a> <a href="evidence">Evidence<span class="long"> &amp; data</span></a> <button type="button" class="theme" id="theme" aria-label="Switch between light and dark"></button></span></nav>
   <header>
-    <h1>Top &amp; Bottom Signals</h1>
-    <p class="lede" id="takeaway">Loading…</p>
+    <h1>Today</h1>
+    <p class="lede" id="headline">Loading…</p>
     <p class="cap" id="fresh"></p>
   </header>
 
-  <section class="kpis">
-    <div class="card kpi"><div class="cap">Bottom odds elevated</div><div class="v" id="k-bot">—</div><div class="cap" id="k-bot-sub"></div></div>
-    <div class="card kpi"><div class="cap">Top warnings</div><div class="v" id="k-top">—</div><div class="cap" id="k-top-sub"></div></div>
-    <div class="card kpi"><div class="cap">VIX close</div><div class="v" id="k-vix">—</div><div class="cap" id="k-vix-sub"></div></div>
-    <div class="card kpi"><div class="cap">S&amp;P 500 from 52-week high</div><div class="v" id="k-spx">—</div><div class="cap" id="k-spx-sub"></div></div>
-  </section>
-
-  <h2>Odds by asset</h2>
-  <div class="assets" id="assets"></div>
-  <p class="note">Odds: how often the asset was higher (bottom) or lower (top) over the horizon after past readings like today's, adjusted for sample size. Bar: 80% range. Tick: normal rate. Signals: <span style="color:var(--ok)">on</span>, <span style="color:var(--near)">near</span>, off. Edge: survived correction for all 270 tests run.</p>
+  <div id="panels"></div>
 
   <footer>
-    Updated twice daily from FRED, CFTC, Coin Metrics, Checkonchain, Twelve Data and Yahoo Finance. Inputs that fail a check are carried forward and listed on the <a href="evidence">evidence page</a>.<br>
-    Descriptive readings of historical patterns, not investment advice. Past frequencies are not forecasts.
+    Sources: FRED (St. Louis Fed), Federal Reserve Board, US Treasury, Cleveland Fed, Twelve Data, FMP, CFTC, Coin Metrics and others listed on the <a href="evidence">evidence page</a>. Updated twice daily (06:37 and 18:37 Dubai). A source that fails is carried forward and marked, never estimated.<br>
+    Underlined terms have a definition: hover on a computer, tap on a phone. The thesis is in <a href="https://ste.fund/foundations/">STE Foundations</a>. Descriptive readings, not investment advice.
   </footer>
 </div>
-<script src="assets/main.js"></script>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="assets/scrub.js"></script>
+<script src="assets/macro.js"></script>
 </body>
 </html>

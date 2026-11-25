@@ -30,6 +30,7 @@ RULES = {
     "state": "Inflation crisis risk if core PCE is 3.5% or more, or headline CPI is 5% or more. Financial stress if the stress rule is on. Otherwise normal times.",
     "selloff": "Only when the S&P 500 is 10% or more below its all-time high. Panic: core PCE under 3% and the stress rule on, so the Fed has room to rescue. Inflation sell-off: core PCE 3% or more and no Fed cut in the last 3 months. Otherwise an ordinary correction.",
     "ladder": [[10, 25], [20, 50], [30, 75], [40, 100]],
+    "stock_bond": "Stocks and bonds move together when the 6-month correlation of their daily returns is above zero. Context for the playbook, not a regime rule.",
     "taylor": "Taylor (1993) rule with the unemployment gap: neutral real rate + core PCE + 0.5 x (core PCE - 2) + 1.0 x (long-run unemployment - unemployment). Neutral real rate = long-run median dot - 2.",
 }
 
@@ -381,6 +382,9 @@ ind("global", "C", "gpr", "Geopolitical risk", "Caldara-Iacoviello index of war 
     "Caldara and Iacoviello", "https://www.matteoiacoviello.com/gpr.htm", "index", "m", lambda: X.gpr(), dec=0, better="low")
 
 # Playbook context
+ind("playbook", "A", "stock_bond", "Stocks and bonds moving together",
+    "Correlation of daily S&P 500 and long Treasury (TLT) returns over the last 6 months, from -1 to 1. Below zero, bonds rise when stocks fall and cushion a portfolio. Above zero, they fall together, as in 2022.",
+    T_SHOCK, "Twelve Data (TLT) and the S&P 500 closes used for the odds", "https://twelvedata.com/", "", "m", lambda: X.stock_bond(), dec=2)
 ind("playbook", "C", "cape", "Shiller CAPE", "Price divided by 10 years of average earnings, after inflation. Context only: we don't time the market.", T_UNIT,
     "Robert Shiller (calculated from his price, earnings and CPI columns)", "https://shillerdata.com/", "x", "m", lambda: X.cape(), dec=1)
 ind("playbook", "C", "ecy", "Excess CAPE yield", "Stock earnings yield (1 / CAPE) minus the real 10-year yield. Lower means stocks pay less over bonds.", T_UNIT,
@@ -403,6 +407,41 @@ def summarize(spec, rows):
     return {"value": sig(v, 6), "date": d, "prev": sig(prev[1], 6) if prev else None, "prev_date": prev[0] if prev else None,
             "year_ago": sig(ya[1], 6) if ya else None, "spark": spark(rows, spec["freq"]),
             "status": "stale" if age > FRESH[spec["freq"]] + lag else "ok"}
+
+
+HIST = os.path.join(STATE, "macro_look_history.json")
+TRACK = [("state", "Regime"), ("inflation", "Inflation"), ("inflation_dir", "Inflation direction"), ("policy", "Policy stance"),
+         ("fed_move", "The Fed"), ("growth", "Growth"), ("stress", "Financial stress"), ("selloff", "Sell-off"), ("deploy", "Dip rule")]
+
+
+def snapshot(look, specials):
+    p = look["pieces"]
+    spx = next((r for r in ((specials.get("ladder") or {}).get("rows") or []) if r["key"] == "spx"), None)
+    return {"state": p.get("state"), "inflation": p.get("inflation"), "inflation_dir": p.get("inflation_dir"), "policy": p.get("policy"),
+            "fed_move": p.get("fed_move"), "growth": p.get("growth"), "stress": "on" if p.get("stress") else "off",
+            "selloff": (p.get("selloff") or {}).get("label") or "none", "deploy": f"{spx['deploy']}% of the buffer" if spx else None}
+
+
+def remember(look, specials):
+    """Save today's labels (one entry per day, the latest run wins) and list what differs from a week earlier."""
+    try:
+        hist = json.load(open(HIST))
+    except Exception:  # noqa: BLE001
+        hist = []
+    today_ = datetime.now(timezone.utc).date().isoformat()
+    snap = {"date": today_, **snapshot(look, specials)}
+    hist = [h for h in hist if h["date"] != today_] + [snap]
+    hist = sorted(hist, key=lambda h: h["date"])[-400:]
+    with open(HIST, "w") as f:
+        json.dump(hist, f, indent=0)
+    cut = (D(today_) - timedelta(days=7)).isoformat()
+    old = [h for h in hist if h["date"] <= cut]
+    if not old:
+        return {"since": None, "first": hist[0]["date"], "items": []}
+    base = old[-1]
+    items = [{"what": name, "from": base.get(k), "to": snap.get(k)} for k, name in TRACK
+             if base.get(k) is not None and snap.get(k) is not None and base.get(k) != snap.get(k)]
+    return {"since": base["date"], "items": items}
 
 
 def main():
@@ -452,6 +491,10 @@ def main():
     try:
         look = X.quick_look(by, specials, RULES)
         log("quick look")
+        look["tripwires"] = X.tripwires(by, specials, look["pieces"].get("vix"))
+        log("tripwires")
+        look["changes"] = remember(look, specials)
+        log("what changed")
     except Exception as e:  # noqa: BLE001
         log("quick look", False, e)
         traceback.print_exc()

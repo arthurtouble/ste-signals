@@ -212,3 +212,45 @@ nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
   nav.top a.brand span { font-size: 14.5px; }
   nav.top .long { display: none; }
 }
+
+/* front page */
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-top: 12px; }
+#panels > .grid { margin-top: 12px; }
+.changed .list li { padding: 5px 0; }
+.more { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--brand); text-decoration: none; font-weight: 600; }
+.more:after { content: " →"; }
+.xt td, .xt th { white-space: nowrap; vertical-align: middle; }
+.xt td:first-child { white-space: normal; min-width: 130px; }
+.xt td:first-child .cap { font-size: 11px; }
+.xt .r, .xt .num { text-align: right; }
+.xt .odd { font-weight: 700; }
+.xt .odd:before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--near); margin-right: 5px; vertical-align: 2px; }
+.rng { position: relative; width: 90px; height: 6px; border-radius: 3px; background: var(--grid); }
+.rng i { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--brand); }
+.skc { width: 130px; padding-top: 2px; padding-bottom: 2px; }
+.skc .spark { width: 130px; display: block; }
+.wires { list-style: none; margin: 4px 0 0; padding: 0; }
+.wires li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.wires li:last-child { border-bottom: 0; }
+.wt { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; }
+.wn { font-weight: 400; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wires .crossed .wn { color: var(--bad); font-weight: 700; }
+.wbar { height: 5px; border-radius: 3px; background: var(--grid); margin: 6px 0 4px; overflow: hidden; }
+.wbar i { display: block; height: 100%; background: var(--near); border-radius: 3px; }
+.wires .crossed .wbar i { background: var(--bad); }
+.ahead { list-style: none; margin: 4px 0 0; padding: 0; font-size: 13.5px; }
+.ahead li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ahead li:last-child { border-bottom: 0; }
+.ahead .ad { color: var(--muted); font-variant-numeric: tabular-nums; }
+.oddsc .nc td:first-child { white-space: normal; }
+@media (max-width: 640px) {
+  .xt .desk { display: none; }
+  .xt th, .xt td { padding: 7px 5px; }
+  .xt td:first-child { min-width: 0; }
+}
+/* the nav gets a second row on phones now that it has four links */
+@media (max-width: 560px) {
+  nav.top { flex-wrap: wrap; row-gap: 10px; }
+  nav.top .navr { width: 100%; justify-content: flex-start; order: 2; }
+}
+.tripc:not(.open) .wires li.more { display: none; }
