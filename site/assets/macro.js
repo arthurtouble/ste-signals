@@ -700,7 +700,7 @@
     ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date === t0) today.push('Fed decision'); });
     if (today.length) add('Out today', '<span class="nn" data-tip="US releases come out at 8:30 New York time, 17:30 Dubai in winter." tabindex="0">' + today.join(' · ') + '</span>');
     var odd = ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; });
-    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn" tabindex="0" data-tip="Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month</span>'; }).join(''));
+    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn" tabindex="0" data-tip="Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months</span></span>'; }).join(''));
     if (ch.since && ch.items.length) add('Changes this week', ch.items.map(function (x) { return '<span class="nn">' + x.what + ': ' + x.from + ' → <b>' + x.to + '</b></span>'; }).join(''));
     // the odds engine: only assets whose odds are well above normal, and the tested signals that are firing
     if (O && O.assets) {
