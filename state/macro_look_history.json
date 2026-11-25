@@ -1,0 +1,14 @@
+[
+{
+"date": "2026-11-25",
+"state": "Normal times",
+"inflation": "Elevated",
+"inflation_dir": "steady",
+"policy": "neutral",
+"fed_move": "hiking",
+"growth": "expanding",
+"stress": "off",
+"selloff": "none",
+"deploy": "0% of the buffer"
+}
+]
