@@ -287,3 +287,10 @@ nav.top a:not(.brand):hover { color: var(--brand); border-color: var(--brand); }
 .p-bad { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .p-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
 .p-neu { background: var(--grid); color: var(--muted); }
+
+/* front page: markets beside the odds */
+.grid.mk2 { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
+@media (min-width: 1000px) { .grid.mk2 { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+.cross.compact .xt td, .cross.compact .xt th { padding-left: 6px; padding-right: 6px; }
+.sigline { margin-top: 10px; }
+.grid.mk2 > .wide { grid-column: auto; }
