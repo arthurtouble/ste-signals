@@ -1,0 +1,804 @@
+"""Sources and calculations for the Macro page that need more than one FRED series: prices, the Fed's own
+pages, Treasury, IMF, BIS, CME, and the quick-look rules. Network calls live in the functions named for
+their source; everything returns plain lists and dicts. Nothing here feeds the signal engine."""
+import csv
+import difflib
+import html
+import io
+import json
+import math
+import os
+import re
+import time
+import urllib.parse
+from datetime import date, datetime, timedelta, timezone
+
+import sources as S
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STATE = os.path.join(ROOT, "state")
+_fred = None
+_log = None
+_px = {}
+FED = "https://www.federalreserve.gov"
+FD = "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/"
+
+
+def init(fred, log):
+    global _fred, _log
+    _fred, _log = fred, log
+
+
+def D(s):
+    return date.fromisoformat(s[:10])
+
+
+def today():
+    return datetime.now(timezone.utc).date()
+
+
+def at_or_before(rows, d, tol_days=None):
+    d = D(d) if isinstance(d, str) else d
+    best = None
+    for r in rows:
+        if D(r[0]) <= d:
+            best = r
+        else:
+            break
+    if best and tol_days is not None and (d - D(best[0])).days > tol_days:
+        return None
+    return best
+
+
+def last(rows):
+    return rows[-1] if rows else None
+
+
+def r2(x, n=2):
+    return None if x is None or not math.isfinite(x) else round(x, n)
+
+
+# ---------------------------------------------------------------- prices
+TD = {"gold": "XAU/USD", "btc": "BTC/USD", "dbc": "DBC", "acwi": "ACWI", "tlt": "TLT", "tip": "TIP", "ief": "IEF",
+      "eur": "EUR/USD", "chf": "USD/CHF", "sgd": "USD/SGD", "jpy": "USD/JPY", "cny": "USD/CNY", "gbp": "GBP/USD"}
+
+
+def px(key):
+    """Daily closes, ascending. S&P 500 comes from the main run's own file; the rest from Twelve Data."""
+    if key in _px:
+        return _px[key]
+    if key == "spx":
+        rows = [(d, float(c)) for d, c in json.load(open(os.path.join(STATE, "spx_daily.json")))]
+    else:
+        rows = S.twelvedata(TD[key], 5000)
+        if key == "gold" and rows:  # 5000 days is about 14 years of gold; one more page gives history to 2000
+            try:
+                more = S.twelvedata(TD[key], 5000, end_date=rows[0][0])
+                rows = sorted(dict(more + rows).items())
+            except Exception:  # noqa: BLE001
+                pass
+    rows = [(d, v) for d, v in rows if v]
+    if not rows:
+        raise RuntimeError(f"no prices for {key}")
+    _px[key] = rows
+    return rows
+
+
+def ratio(a, b):
+    A, B = px(a), px(b)
+    return [(d, v / r[1]) for d, v in A if (r := at_or_before(B, d, 5)) and D(d) >= D(B[0][0])]
+
+
+def homes_gold(fred):
+    g = px("gold")
+    out = []
+    for d, v in fred("CSUSHPINSA", "2000-01-01"):
+        m = [x for _, x in g if _.startswith(d[:7])]
+        if m:
+            out.append((d, v / (sum(m) / len(m))))
+    return out
+
+
+def net_liquidity(fred):
+    """WALCL and WTREGEN are in millions; RRPONTSYD is in billions (daily). Result in trillions, weekly."""
+    tga = fred("WTREGEN", "2008-01-01")
+    rrp = fred("RRPONTSYD", "2008-01-01")
+    out = []
+    for d, w in fred("WALCL", "2008-01-01"):
+        t = at_or_before(tga, d, 10)
+        r = at_or_before(rrp, d, 10)
+        if t:
+            out.append((d, (w - t[1] - 1000 * (r[1] if r else 0)) / 1e6))
+    return out
+
+
+def yoy_m(rows):
+    idx = {d[:7]: v for d, v in rows}
+    return [(d, 100 * (v / idx[f"{int(d[:4]) - 1}{d[4:7]}"] - 1)) for d, v in rows if idx.get(f"{int(d[:4]) - 1}{d[4:7]}")]
+
+
+def sep_longrun(fred, sid):
+    rows = fred(sid, "2012-01-01")
+    if not rows:
+        raise RuntimeError(f"{sid} empty")
+    return rows
+
+
+def taylor_gap(fred):
+    core = yoy_m(fred("PCEPILFE", "1959-01-01"))
+    u = fred("UNRATE", "1990-01-01")
+    ff = fred("DFF", "1990-01-01")
+    lr = sep_longrun(fred, "FEDTARMDLR")
+    ulr = sep_longrun(fred, "UNRATEMDLR")
+    out = []
+    for d, pi in core:
+        if D(d) < D(lr[0][0]):
+            continue
+        uu, rr, ul = at_or_before(u, d, 5), at_or_before(lr, d), at_or_before(ulr, d)
+        f = [v for x, v in ff if x.startswith(d[:7])]
+        if not (uu and rr and ul and f):
+            continue
+        rule = (rr[1] - 2) + pi + 0.5 * (pi - 2) + 1.0 * (ul[1] - uu[1])
+        out.append((d, sum(f) / len(f) - rule))
+    return out
+
+
+def ebp_series():
+    txt = S.get("https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv", as_json=False)
+    rows = list(csv.reader(io.StringIO(txt.strip())))
+    head = [h.strip().lower() for h in rows[0]]
+    i = head.index("ebp") if "ebp" in head else 2
+    return [(r[0][:7] + "-01", float(r[i])) for r in rows[1:] if len(r) > i and r[i] not in ("", "NA")]
+
+
+def cb_gold():
+    """World Gold Council tonnes, carried in the main run's state (gold.cb_tonnes_q). Kept as a quarterly history here."""
+    raw = json.load(open(os.path.join(STATE, "raw.json")))
+    g = raw.get("gold", {})
+    t, q = g.get("cb_tonnes_q"), g.get("cb_quarter")
+    if t is None or not q:
+        raise RuntimeError("no central bank gold value in state/raw.json")
+    m = re.match(r"Q(\d) (\d{4})", q)
+    d = f"{m.group(2)}-{3 * int(m.group(1)) - 2:02d}-01"
+    p = os.path.join(STATE, "macro_cbgold.json")
+    hist = {}
+    try:
+        hist = json.load(open(p))
+    except Exception:  # noqa: BLE001
+        pass
+    hist.update(CB_GOLD_HISTORY)
+    hist[d] = float(t)
+    json.dump(dict(sorted(hist.items())), open(p, "w"), indent=0)
+    return sorted(hist.items())
+
+
+# World Gold Council, Gold Demand Trends: central bank net purchases, tonnes per quarter (filled in from the reports).
+CB_GOLD_HISTORY = {}
+
+
+# ---------------------------------------------------------------- US Treasury Fiscal Data (no key)
+def fd(path, size=100, sort="-record_date", extra=""):
+    j = S.get(f"{FD}{path}?sort={sort}&page%5Bsize%5D={size}{extra}")
+    return j["data"]
+
+
+def debt_penny():
+    rows = fd("v2/accounting/od/debt_to_penny", 3000)
+    return sorted((r["record_date"], float(r["tot_pub_debt_out_amt"]) / 1e12) for r in rows)
+
+
+def avg_rate_gap(fred):
+    rows = fd("v2/accounting/od/avg_interest_rates", 3000, extra="&filter=security_desc:eq:Total%20Marketable")
+    avg = sorted((r["record_date"][:7] + "-01", float(r["avg_interest_rate_amt"])) for r in rows)
+    cpi = yoy_m(fred("CPIAUCSL", "1990-01-01"))
+    ci = {d[:7]: v for d, v in cpi}
+    return [(d, v - ci[d[:7]]) for d, v in avg if d[:7] in ci]
+
+
+def auctions():
+    rows = fd("v1/accounting/od/auctions_query", 400, sort="-auction_date",
+              extra="&filter=security_term:eq:10-Year,security_type:eq:Note")
+    out = sorted((r["auction_date"], float(r["bid_to_cover_ratio"])) for r in rows if r.get("bid_to_cover_ratio") not in (None, "", "null"))
+    if not out:
+        raise RuntimeError("no 10-year auctions")
+    return out
+
+
+# ---------------------------------------------------------------- other free APIs
+def stablecoins():
+    j = S.get("https://stablecoins.llama.fi/stablecoincharts/all")
+    out = []
+    for r in j:
+        v = (r.get("totalCirculatingUSD") or {}).get("peggedUSD")
+        if v:
+            out.append((datetime.fromtimestamp(int(r["date"]), timezone.utc).date().isoformat(), v / 1e9))
+    return out
+
+
+def cofer():
+    """IMF COFER: US dollar share of allocated foreign exchange reserves, quarterly."""
+    txt = S.get("https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.STA/COFER/+/*?c%5BTIME_PERIOD%5D=ge:1999-Q1&format=csv",
+                as_json=False, headers={"Accept": "application/vnd.sdmx.data+csv;version=2.0.0"})
+    out = []
+    for r in csv.DictReader(io.StringIO(txt)):
+        if (r.get("INDICATOR"), r.get("FXR_CURRENCY"), r.get("TYPE_OF_TRANSFORMATION"), r.get("FREQUENCY")) == ("AFXRA", "CI_USD", "SHRO_PT", "Q") and r.get("OBS_VALUE"):
+            y, q = r["TIME_PERIOD"].split("-Q")
+            out.append((f"{y}-{3 * int(q) - 2:02d}-01", float(r["OBS_VALUE"])))
+    if not out:
+        raise RuntimeError("COFER: no dollar share rows")
+    return sorted(out)
+
+
+def _xls_rows(url):
+    import xlrd  # noqa: PLC0415
+    req = __import__("urllib.request").request.Request(url, headers=S.UA)
+    with __import__("urllib.request").request.urlopen(req, timeout=90) as r:
+        data = r.read()
+    return xlrd.open_workbook(file_contents=data)
+
+
+def gpr():
+    wb = _xls_rows("https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls")
+    sh = wb.sheet_by_index(0)
+    head = [str(c.value).strip().lower() for c in sh.row(0)]
+    im, ig = head.index("month"), head.index("gpr")
+    out = []
+    import xlrd  # noqa: PLC0415
+    for i in range(1, sh.nrows):
+        m, g = sh.cell(i, im), sh.cell(i, ig)
+        if g.ctype == xlrd.XL_CELL_NUMBER and m.ctype in (xlrd.XL_CELL_DATE, xlrd.XL_CELL_NUMBER):
+            d = xlrd.xldate_as_datetime(m.value, wb.datemode).date().replace(day=1)
+            out.append((d.isoformat(), float(g.value)))
+    return out
+
+
+_cape = None
+
+
+def cape():
+    """Shiller ie_data.xls, sheet Data: monthly CAPE and the excess CAPE yield, both as Shiller publishes them."""
+    global _cape
+    if _cape:
+        return _cape
+    page = S.get("https://shillerdata.com/", as_json=False)
+    m = re.search(r'(//img1\.wsimg\.com/[^"\']*/ie_data\.xls[^"\']*)', page)
+    if not m:
+        raise RuntimeError("Shiller data link not found")
+    wb = _xls_rows("https:" + html.unescape(m.group(1)))
+    sh = wb.sheet_by_name("Data")
+    hr = next(i for i in range(15) if "CAPE" in [str(c.value).strip() for c in sh.row(i)])
+    head = [str(c.value).strip() for c in sh.row(hr)]
+    ic = head.index("CAPE")
+    iy = next((i for i, h in enumerate(head) if h.lower().startswith("excess cape yield")), None)
+    c1, c2 = [], []
+    for i in range(hr + 1, sh.nrows):
+        dv = sh.cell(i, 0).value
+        if not isinstance(dv, float):
+            continue
+        y, mo = int(dv), int(round((dv - int(dv)) * 100))
+        if not 1 <= mo <= 12:
+            continue
+        d = f"{y:04d}-{mo:02d}-01"
+        v = sh.cell(i, ic).value
+        if isinstance(v, float):
+            c1.append((d, v))
+        if iy is not None and isinstance(sh.cell(i, iy).value, float):
+            c2.append((d, 100 * sh.cell(i, iy).value))
+    if not c1:
+        raise RuntimeError("Shiller: no CAPE rows")
+    _cape = (c1, c2)
+    return _cape
+
+
+# ---------------------------------------------------------------- Federal Reserve pages
+def strip(s):
+    s = re.sub(r"<[^>]+>", " ", s)
+    return re.sub(r"\s+", " ", html.unescape(s)).replace("\xa0", " ").strip()
+
+
+_cal = None
+
+
+def fed_calendar():
+    global _cal
+    if _cal is None:
+        _cal = S.get(FED + "/monetarypolicy/fomccalendars.htm", as_json=False)
+    return _cal
+
+
+MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                                       "October", "November", "December"], 1)}
+
+
+def meetings():
+    """FOMC meeting end dates from the Fed's calendar page, with a flag for meetings with projections (*)."""
+    h = fed_calendar()
+    out = []
+    for ym in re.finditer(r"(\d{4}) FOMC Meetings", h):
+        year = int(ym.group(1))
+        end = h.find("FOMC Meetings", ym.end())
+        block = h[ym.end(): end if end > 0 else len(h)]
+        for m in re.finditer(r'fomc-meeting__month[^>]*>\s*<strong>([^<]+)</strong>.*?fomc-meeting__date[^>]*>([^<]+)<', block, re.S):
+            mon, dates = m.group(1).strip(), m.group(2).strip()
+            last_mon = mon.split("/")[-1]
+            mi = MONTHS.get(last_mon) or next((v for k, v in MONTHS.items() if k.startswith(last_mon[:3])), None)
+            dd = re.findall(r"\d+", dates)
+            if not mi or not dd:
+                continue
+            try:
+                out.append({"date": date(year, mi, int(dd[-1])).isoformat(), "label": f"{mon} {dates.replace('*', '').strip()}",
+                            "sep": "*" in dates, "notation_vote": "notation" in dates.lower()})
+            except ValueError:
+                continue
+    return sorted({m["date"]: m for m in out}.values(), key=lambda m: m["date"])
+
+
+def _cells(row):
+    return [strip(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.S)]
+
+
+def sep(d):
+    h = S.get(f"{FED}/monetarypolicy/fomcprojtabl{d}.htm", as_json=False)
+    tables = re.findall(r"<table.*?</table>", h, re.S)
+    dots, years = None, None
+    for t in tables:
+        rows = re.findall(r"<tr.*?</tr>", t, re.S)
+        if not rows:
+            continue
+        head = _cells(rows[0])
+        if head and head[0].startswith("Midpoint of target range"):
+            years = head[1:]
+            dots = {y: [] for y in years}
+            for r in rows[1:]:
+                c = _cells(r)
+                if len(c) != len(years) + 1:
+                    continue
+                rate = float(c[0])
+                for y, n in zip(years, c[1:]):
+                    if n.strip().isdigit():
+                        dots[y].append([rate, int(n)])
+            break
+    if not dots:
+        raise RuntimeError(f"SEP {d}: dot table not found")
+    # Table 1: medians and the previous round's medians
+    med = {}
+    t1 = tables[0]
+    var = None
+    for r in re.findall(r"<tr.*?</tr>", t1, re.S):
+        c = _cells(r)
+        if len(c) < 6:
+            continue
+        name = re.sub(r"\s*\d+$", "", c[0]).strip()
+        vals = [x if x else None for x in c[1:6]]
+        if name in ("Change in real GDP", "Unemployment rate", "PCE inflation", "Core PCE inflation", "Federal funds rate"):
+            var = name
+            med[var] = {"now": vals, "prev": None}
+        elif var and name.endswith("projection") and med[var]["prev"] is None:
+            med[var]["prev"] = vals
+    return {"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "years": years, "dots": dots, "medians": med,
+            "url": f"{FED}/monetarypolicy/fomcprojtabl{d}.htm"}
+
+
+def statement_paras(d):
+    """Paragraphs of an FOMC statement, from the vote line to the last paragraph before the media contact."""
+    h = S.get(f"{FED}/newsevents/pressreleases/monetary{d}a.htm", as_json=False)
+    i = h.find('id="article"')
+    body = h[i: i + 60000]
+    out = []
+    for p in re.findall(r"<p>(.*?)</p>", body, re.S):
+        p = strip(p).replace("\u2013", "-").replace("\u2014", "-")
+        if not p:
+            continue
+        if p.startswith("For media inquiries") or p.startswith("Implementation Note"):
+            break
+        out.append(p)
+    return out
+
+
+def word_diff(a, b):
+    """Word-level diff of two statements: [[op, text]] where op is '=', '+' or '-'."""
+    A, B = " ¶ ".join(a).split(" "), " ¶ ".join(b).split(" ")
+    out = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, A, B, autojunk=False).get_opcodes():
+        if tag == "equal":
+            out.append(["=", " ".join(B[j1:j2])])
+        else:
+            if i2 > i1:
+                out.append(["-", " ".join(A[i1:i2])])
+            if j2 > j1:
+                out.append(["+", " ".join(B[j1:j2])])
+    return out
+
+
+def rss(url, n=8):
+    x = S.get(url, as_json=False)
+    items = []
+    for it in re.findall(r"<item>(.*?)</item>", x, re.S):
+        g = lambda tag: strip(re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", (re.search(f"<{tag}>(.*?)</{tag}>", it, re.S) or [None, ""])[1], flags=re.S))
+        try:
+            dt = datetime.strptime(g("pubDate")[:16], "%a, %d %b %Y").date().isoformat()
+        except ValueError:
+            dt = None
+        items.append({"title": g("title"), "url": g("link"), "desc": g("description"), "date": dt})
+    return items[:n]
+
+
+def release_next(rid, name):
+    k = os.environ["FRED_API_KEY"]
+    j = S.get(f"https://api.stlouisfed.org/fred/release/dates?release_id={rid}&api_key={k}&file_type=json"
+              f"&include_release_dates_with_no_data=true&sort_order=desc&limit=24")
+    ds = sorted(r["date"] for r in j["release_dates"])
+    t = today().isoformat()
+    past = [d for d in ds if d < t]
+    fut = [d for d in ds if d >= t]
+    return {"name": name, "next": fut[0] if fut else None, "last": past[-1] if past else None}
+
+
+# ---------------------------------------------------------------- specials (each returns a dict for macro.json)
+def sp_regime(by):
+    cpi = _fred("CPIAUCNS", "1913-01-01")
+    y = yoy_m(cpi)
+    core = yoy_m(_fred("PCEPILFE", "1959-01-01"))
+    m2 = yoy_m(_fred("M2SL", "1959-01-01"))
+    falls, cur = [], None
+    for d, v in m2:
+        if v < 0:
+            cur = cur or {"start": d, "min": v}
+            cur["end"], cur["min"] = d, min(cur["min"], v)
+        elif cur:
+            falls.append(cur)
+            cur = None
+    if cur:
+        falls.append(cur)
+    return {"cpi": [[d[:7], round(v, 2)] for d, v in y], "core_pce": [[d[:7], round(v, 2)] for d, v in core],
+            "m2_falls": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in f.items()} for f in falls]}
+
+
+def target_history():
+    up = _fred("DFEDTARU", "2008-12-16")
+    lo = _fred("DFEDTARL", "2008-12-16")
+    li = dict(lo)
+    moves, prev = [], None
+    for d, u in up:
+        if prev is not None and u != prev:
+            moves.append({"date": d, "chg": round(u - prev, 3)})
+        prev = u
+    return up[-1][0], li.get(up[-1][0]), up[-1][1], moves
+
+
+def sp_fed(by):
+    d, lo, hi, moves = target_history()
+    t = today()
+    last_move = moves[-1] if moves else None
+    cuts12 = sum(1 for m in moves if D(m["date"]) >= t - timedelta(days=365) and m["chg"] < 0)
+    hikes12 = sum(1 for m in moves if D(m["date"]) >= t - timedelta(days=365) and m["chg"] > 0)
+    cut3 = any(m["chg"] < 0 and D(m["date"]) >= t - timedelta(days=92) for m in moves)
+    hike6 = any(m["chg"] > 0 and D(m["date"]) >= t - timedelta(days=183) for m in moves)
+    ms = meetings()
+    nxt = [m for m in ms if m["date"] >= t.isoformat()][:4]
+    seps = sorted(set(re.findall(r"fomcprojtabl(\d{8})\.htm", fed_calendar())))
+    cur = sep(seps[-1])
+    prev = sep(seps[-2]) if len(seps) > 1 else None
+    yields = {}
+    for sid, lab in (("DGS1MO", "1 month"), ("DGS3MO", "3 months"), ("DGS6MO", "6 months"), ("DGS1", "1 year"), ("DGS2", "2 years")):
+        r = last(_fred(sid, "2025-01-01"))
+        if r:
+            yields[lab] = {"date": r[0], "value": r[1]}
+    return {"as_of": d, "target": [lo, hi], "mid": (lo + hi) / 2 if lo is not None else None, "last_move": last_move,
+            "moves": moves[-16:], "cuts_12m": cuts12, "hikes_12m": hikes12, "cut_3m": cut3, "hike_6m": hike6,
+            "next_meetings": nxt, "sep": cur, "sep_prev": prev, "yields": yields}
+
+
+def sp_statement(by):
+    stm = sorted(set(re.findall(r"/newsevents/pressreleases/monetary(\d{8})a\.htm", fed_calendar())))
+    a, b = statement_paras(stm[-2]), statement_paras(stm[-1])
+    vote = next((p for p in b if "vote" in p.lower() and len(p) < 200), None)
+    dissent = next((p for p in b if p.startswith("Voting against")), None)
+    body_a = [p for p in a if p != next((q for q in a if "vote" in q.lower() and len(q) < 200), None)]
+    body_b = [p for p in b if p != vote]
+    return {"date": f"{stm[-1][:4]}-{stm[-1][4:6]}-{stm[-1][6:]}", "prev_date": f"{stm[-2][:4]}-{stm[-2][4:6]}-{stm[-2][6:]}",
+            "url": f"{FED}/newsevents/pressreleases/monetary{stm[-1]}a.htm", "vote": vote, "dissent": dissent,
+            "diff": word_diff(body_a, body_b)}
+
+
+def sp_calendar(by):
+    rel = [(10, "CPI"), (54, "PCE inflation (personal income)"), (50, "Jobs report"), (53, "GDP"), (192, "Job openings (JOLTS)"),
+           (180, "Jobless claims"), (20, "Fed balance sheet (H.4.1)"), (21, "Money supply (H.6)")]
+    out = []
+    for rid, name in rel:
+        try:
+            out.append(release_next(rid, name))
+        except Exception as e:  # noqa: BLE001
+            _log(f"release dates {name}", False, e)
+        time.sleep(0.3)
+    return {"releases": out, "meetings": [m for m in meetings() if m["date"] >= today().isoformat()][:8]}
+
+
+def sp_feeds(by):
+    sp = rss(FED + "/feeds/speeches.xml", 10)
+    pr = [x for x in rss(FED + "/feeds/press_monetary.xml", 20) if re.search(r"Minutes of the Federal Open|FOMC statement|Beige Book|projections", x["title"], re.I)]
+    return {"speeches": sp, "releases": pr[:6]}
+
+
+def sp_nowcast(by):
+    out = {}
+    for kind in ("year", "month"):
+        j = S.get(f"https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_{kind}.json")
+        ch = j[-1]
+        vals = {}
+        for ds in ch.get("dataset", []):
+            n = ds.get("seriesname", "")
+            if n.startswith("Actual"):
+                continue
+            v = [x.get("value") for x in ds.get("data", []) if x.get("value") not in ("", None)]
+            if v:
+                vals[n] = float(v[-1])
+        lab = ch.get("categories", [{}])[0].get("category", [])
+        out[kind] = {"period": ch["chart"].get("subcaption"), "updated": ch["chart"].get("_comment", "")[:10], "values": vals,
+                     "last_label": lab[-1]["label"] if lab else None}
+    return out
+
+
+BIS = [("US", "United States"), ("XM", "Euro area"), ("GB", "United Kingdom"), ("JP", "Japan"), ("CN", "China"), ("CH", "Switzerland"),
+       ("CA", "Canada"), ("AU", "Australia"), ("IN", "India"), ("BR", "Brazil"), ("KR", "South Korea"), ("MX", "Mexico"), ("SA", "Saudi Arabia"),
+       ("AE", "UAE"), ("TR", "Turkey"), ("SG", "Singapore")]
+
+
+def sp_world(by):
+    codes = "+".join(c for c, _ in BIS if c != "SG")
+    start = (today() - timedelta(days=500)).strftime("%Y-%m")
+    txt = S.get(f"https://stats.bis.org/api/v1/data/WS_CBPOL/M.{codes}/all?startPeriod={start}&format=csv", as_json=False)
+    series = {}
+    for r in csv.DictReader(io.StringIO(txt)):
+        if r.get("OBS_VALUE") not in (None, "", "NaN"):
+            series.setdefault(r["REF_AREA"], []).append((r["TIME_PERIOD"], float(r["OBS_VALUE"])))
+    rows = []
+    for c, name in BIS:
+        s = sorted(series.get(c, []))
+        if not s:
+            continue
+        d, v = s[-1]
+        ya = next((x for x in reversed(s) if x[0] <= f"{int(d[:4]) - 1}{d[4:]}"), None)
+        rows.append({"code": c, "name": name, "rate": v, "as_of": d, "chg_12m": None if not ya else round(v - ya[1], 2)})
+    cut = sum(1 for r in rows if r["chg_12m"] is not None and r["chg_12m"] < -0.001)
+    hike = sum(1 for r in rows if r["chg_12m"] is not None and r["chg_12m"] > 0.001)
+    return {"rows": rows, "cutting": cut, "hiking": hike, "holding": len(rows) - cut - hike}
+
+
+TREND = [("spx", "US stocks (S&P 500)"), ("acwi", "Global stocks (ACWI)"), ("tlt", "Long Treasuries (TLT)"), ("ief", "10-year Treasuries (IEF)"),
+         ("tip", "Inflation-linked bonds (TIP)"), ("dbc", "Commodities (DBC)"), ("gold", "Gold"), ("btc", "Bitcoin"), ("dollar", "Dollar (broad index)")]
+
+
+def weekly(rows):
+    m = {}
+    for d, v in rows:
+        x = D(d)
+        m[(x + timedelta(days=(4 - x.weekday()) % 7)).isoformat()] = v
+    return sorted(m.items())
+
+
+def sp_trend(by):
+    out = []
+    for k, name in TREND:
+        try:
+            rows = _fred("DTWEXBGS", "2006-01-01") if k == "dollar" else px(k)
+            w = weekly(rows)
+            if len(w) < 45:
+                continue
+            ma = [sum(v for _, v in w[i - 39:i + 1]) / 40 for i in range(39, len(w))]
+            ws = w[39:]
+            up = ws[-1][1] > ma[-1]
+            n = 0
+            for (d, v), a in zip(reversed(ws), reversed(ma)):
+                if (v > a) != up:
+                    break
+                n += 1
+            out.append({"key": k, "name": name, "up": up, "pct": round(100 * (ws[-1][1] / ma[-1] - 1), 1), "weeks": n, "as_of": rows[-1][0]})
+        except Exception as e:  # noqa: BLE001
+            _log(f"trend {k}", False, e)
+    return {"rows": out, "up": sum(1 for r in out if r["up"]), "n": len(out)}
+
+
+FX = [("eur", "Euro", False), ("gbp", "British pound", False), ("chf", "Swiss franc", True), ("sgd", "Singapore dollar", True),
+      ("jpy", "Japanese yen", True), ("cny", "Chinese yuan", True)]
+
+
+def sp_fx(by):
+    g = px("gold")
+    rows = []
+    for k, name, inv in FX:
+        try:
+            r = px(k)
+            usd = [(d, (1 / v if inv else v)) for d, v in r]  # dollars per unit of currency
+            d, v = usd[-1]
+            ya = at_or_before(usd, D(d) - timedelta(days=365), 7)
+            gg, gy = at_or_before(g, d, 5), at_or_before(g, D(d) - timedelta(days=365), 7)
+            vs_usd = 100 * (v / ya[1] - 1) if ya else None
+            vs_gold = 100 * ((v / gg[1]) / (ya[1] / gy[1]) - 1) if ya and gg and gy else None
+            rows.append({"key": k, "name": name, "as_of": d, "usd_per": round(v, 5), "vs_usd_1y": r2(vs_usd, 1), "vs_gold_1y": r2(vs_gold, 1)})
+        except Exception as e:  # noqa: BLE001
+            _log(f"fx {k}", False, e)
+    gy = at_or_before(g, D(g[-1][0]) - timedelta(days=365), 7)
+    rows.append({"key": "usd", "name": "US dollar", "as_of": g[-1][0], "usd_per": 1, "vs_usd_1y": 0.0,
+                 "vs_gold_1y": r2(100 * (gy[1] / g[-1][1] - 1), 1) if gy else None})
+    rows.append({"key": "aed", "name": "UAE dirham (pegged at 3.6725 per dollar)", "as_of": g[-1][0], "usd_per": round(1 / 3.6725, 5), "vs_usd_1y": 0.0,
+                 "vs_gold_1y": rows[-1]["vs_gold_1y"]})
+    return {"rows": rows}
+
+
+def drawdown(rows):
+    peak, pd_ = rows[0][1], rows[0][0]
+    for d, v in rows:
+        if v > peak:
+            peak, pd_ = v, d
+    d, v = rows[-1]
+    return {"as_of": d, "close": v, "high": peak, "high_date": pd_, "dd": round(100 * (v / peak - 1), 2)}
+
+
+def deploy_share(dd, ladder):
+    share = 0
+    for fall, pct in ladder:
+        if -dd >= fall:
+            share = pct
+    return share
+
+
+def sp_ladder(by, rules=None):
+    from macro import RULES  # noqa: PLC0415
+    out = []
+    for k, name in (("spx", "S&P 500"), ("acwi", "Global stocks (ACWI ETF, price)")):
+        try:
+            x = drawdown(px(k))
+            x.update({"key": k, "name": name, "deploy": deploy_share(x["dd"], RULES["ladder"])})
+            nxt = next(((f, p) for f, p in RULES["ladder"] if -x["dd"] < f), None)
+            x["next"] = None if not nxt else {"fall": nxt[0], "deploy": nxt[1], "level": round(x["high"] * (1 - nxt[0] / 100), 2)}
+            out.append(x)
+        except Exception as e:  # noqa: BLE001
+            _log(f"ladder {k}", False, e)
+    return {"rows": out, "ladder": RULES["ladder"]}
+
+
+def sp_units(by):
+    g = px("gold")
+    rows = []
+    for k, name in (("acwi", "Global stocks (ACWI, price)"), ("spx", "S&P 500 (price)"), ("btc", "Bitcoin"), ("gold", "Gold")):
+        try:
+            p = px(k)
+            d, v = p[-1]
+            gg = at_or_before(g, d, 5)
+            r = {"key": k, "name": name, "as_of": d}
+            for yrs in (1, 5, 10):
+                a = at_or_before(p, D(d) - timedelta(days=round(365.25 * yrs)), 10)
+                ga = at_or_before(g, D(d) - timedelta(days=round(365.25 * yrs)), 10)
+                if a:
+                    r[f"usd_{yrs}"] = r2(100 * (v / a[1] - 1), 1)
+                    if ga and gg:
+                        r[f"gold_{yrs}"] = r2(100 * ((v / gg[1]) / (a[1] / ga[1]) - 1), 1)
+            rows.append(r)
+        except Exception as e:  # noqa: BLE001
+            _log(f"units {k}", False, e)
+    return {"rows": rows}
+
+
+SPECIALS = [("regime", sp_regime), ("fed", sp_fed), ("statement", sp_statement), ("calendar", sp_calendar), ("feeds", sp_feeds),
+            ("nowcast", sp_nowcast), ("world", sp_world), ("trend", sp_trend), ("fx", sp_fx), ("ladder", sp_ladder), ("units", sp_units)]
+
+
+# ---------------------------------------------------------------- quick look: labels from the written rules, then plain sentences
+def v(by, k):
+    x = by.get(k) or {}
+    return x.get("value")
+
+
+def fmt(x, n=1, unit="%"):
+    return "n/a" if x is None else f"{x:.{n}f}{unit}"
+
+
+def quick_look(by, sp, RULES):
+    core, core3, cpi = v(by, "core_pce"), v(by, "core_pce_3m"), v(by, "cpi")
+    band = next((lab for lo, hi, lab in RULES["inflation_bands"] if (lo is None or core >= lo) and (hi is None or core < hi)), None) if core is not None else None
+    direction = None
+    if core is not None and core3 is not None:
+        direction = "rising" if core3 > core + 0.3 else "falling" if core3 < core - 0.3 else "steady"
+    fed = sp.get("fed") or {}
+    lr = fed.get("sep", {}).get("medians", {}).get("Federal funds rate", {}).get("now", [None] * 5) if fed else [None] * 5
+    try:
+        neutral_nom = float(lr[4])
+    except (TypeError, ValueError, IndexError):
+        neutral_nom = None
+    real = v(by, "real_policy")
+    stance = None
+    if real is not None and neutral_nom is not None:
+        n_real = neutral_nom - 2
+        stance = "tight" if real > n_real + 0.5 else "loose" if real < n_real - 0.5 else "neutral"
+    move = "cutting" if fed.get("cut_3m") else "hiking" if fed.get("hike_6m") else "on hold"
+    sahm, pay, gdpn = v(by, "sahm"), v(by, "payrolls"), v(by, "gdpnow")
+    growth = None
+    if sahm is not None:
+        growth = "recession warning" if sahm >= 0.5 else "slowing" if (pay is not None and pay < 50) or (gdpn is not None and gdpn < 1) else "expanding"
+    fsi, hy = v(by, "stlfsi"), v(by, "hy")
+    vix = None
+    try:
+        vix = json.load(open(os.path.join(ROOT, "site", "data", "latest.json")))["kpis"]["vix"]
+    except Exception:  # noqa: BLE001
+        pass
+    stress = (fsi is not None and fsi > 1) or (hy is not None and hy > 6) or (vix is not None and vix >= 30)
+    if (core is not None and core >= 3.5) or (cpi is not None and cpi >= 5):
+        state = "Inflation crisis risk"
+    elif stress:
+        state = "Financial stress"
+    else:
+        state = "Normal times"
+    lad = (sp.get("ladder") or {}).get("rows") or []
+    spx = next((r for r in lad if r["key"] == "spx"), None)
+    selloff = {"active": False, "label": None}
+    if spx and spx["dd"] <= -10:
+        if core is not None and core < 3 and stress:
+            lab = "Panic"
+        elif core is not None and core >= 3 and not fed.get("cut_3m"):
+            lab = "Inflation sell-off"
+        else:
+            lab = "Ordinary correction"
+        selloff = {"active": True, "label": lab}
+    room = None
+    if core is not None:
+        room = "yes" if core < 3 else "limited"
+    pieces = {"inflation": band, "inflation_dir": direction, "policy": stance, "fed_move": move, "growth": growth, "stress": stress,
+              "state": state, "selloff": selloff, "rescue_room": room, "vix": vix}
+
+    ins = []
+    if core is not None:
+        ins.append(f"Core PCE inflation is {fmt(core, 2)}, {fmt(core - 2, 1, ' points')} {'above' if core >= 2 else 'below'} the Fed's 2% target"
+                   + (f", and it ran at {fmt(core3, 1)} annualized over the last 3 months ({direction})." if core3 is not None else "."))
+    if fed.get("target") and fed["target"][0] is not None:
+        t = fed["target"]
+        lm = fed.get("last_move")
+        s = f"The Fed's target range is {t[0]:.2f} to {t[1]:.2f}%"
+        if lm:
+            s += f"; its last move was a {'cut' if lm['chg'] < 0 else 'hike'} of {abs(lm['chg']) * 100:.0f} basis points on {D(lm['date']).strftime('%-d %b %Y')}"
+        ins.append(s + ".")
+    try:
+        m = fed["sep"]["medians"]["Federal funds rate"]["now"]
+        yrs = fed["sep"]["years"]
+        mp = by.get("mkt_path", {}).get("value")
+        s = f"Fed officials' median expects {m[0]}% at the end of {yrs[0]} and {m[1]}% at the end of {yrs[1]} (projections of {D(fed['sep']['date']).strftime('%-d %b %Y')})"
+        if mp is not None:
+            s += f". The 2-year Treasury yield is {abs(mp):.2f} points {'above' if mp >= 0 else 'below'} fed funds, so markets lean toward {'hikes' if mp > 0.15 else 'cuts' if mp < -0.15 else 'little change'}"
+        ins.append(s + ".")
+    except Exception:  # noqa: BLE001
+        pass
+    rt = v(by, "real_tbill")
+    if rt is not None:
+        ins.append(f"A 3-month Treasury bill pays {fmt(rt, 2, ' points')} {'more' if rt >= 0 else 'less'} than inflation, so cash is {'beating' if rt >= 0 else 'losing to'} prices.")
+    m2, bc = v(by, "m2"), v(by, "bank_credit")
+    if m2 is not None:
+        ins.append(f"The money supply grew {fmt(m2)} over the past year" + (f", and bank credit {fmt(bc)}." if bc is not None else "."))
+    nl = by.get("net_liq") or {}
+    if nl.get("value") is not None and nl.get("spark"):
+        sk = nl["spark"]
+        b = next((x for x in reversed(sk) if D(x[0]) <= D(sk[-1][0]) - timedelta(days=90)), None)
+        if b:
+            ch = 1000 * (sk[-1][1] - b[1])
+            ins.append(f"Fed net liquidity is {fmt(nl['value'], 2, ' trillion dollars')}, {'up' if ch >= 0 else 'down'} {abs(ch):.0f} billion over 3 months.")
+    ir, idf = v(by, "interest_receipts"), v(by, "interest_defense")
+    if ir is not None:
+        ins.append(f"Interest takes {fmt(ir, 0)} of federal revenue" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
+    if spx:
+        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). Our dip rule says {spx['deploy']}% of the buffer should be invested.")
+    sg = by.get("spx_gold") or {}
+    if sg.get("value") is not None and sg.get("year_ago"):
+        ch = 100 * (sg["value"] / sg["year_ago"] - 1)
+        ins.append(f"Priced in gold, the S&P 500 is {'up' if ch >= 0 else 'down'} {abs(ch):.0f}% over 12 months.")
+    tr = sp.get("trend") or {}
+    if tr.get("rows"):
+        ups = [r["name"].split(" (")[0] for r in tr["rows"] if r["up"]]
+        ins.append(f"{tr['up']} of {tr['n']} asset classes are above their 40-week average" + (f": {', '.join(ups)}." if ups else "."))
+    wr = sp.get("world") or {}
+    if wr.get("rows"):
+        ins.append(f"Of {len(wr['rows'])} major central banks, {wr['cutting']} cut rates over the past year, {wr['hiking']} raised them and {wr['holding']} held.")
+
+    head = f"{state}. Inflation is {(band or 'n/a').lower()}" + (f" and {direction}" if direction else "") + \
+           f", the Fed is {move}" + (f" with policy {stance}" if stance else "") + (f", and growth is {growth}" if growth else "") + "."
+    if selloff["active"]:
+        head += f" Stocks are in a sell-off: {selloff['label'].lower()}."
+    return {"headline": head, "pieces": pieces, "insights": ins}

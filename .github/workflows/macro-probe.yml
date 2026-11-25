@@ -1,32 +1,36 @@
-name: Macro source probe (branches only)
+name: Macro page check (branches only)
 
+# Runs the Macro page pipeline on a work branch and saves its output there, so the page can be
+# previewed before it reaches main. Never deploys.
 on:
   push:
     branches: ["claude/**"]
-    paths: ["pipeline/probe.py", ".github/workflows/macro-probe.yml"]
+    paths: ["pipeline/macro*.py", ".github/workflows/macro-probe.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  probe:
+  macro:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Probe sources
+      - run: pip install -r requirements.txt
+      - name: Build macro.json
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
-        run: python pipeline/probe.py
-      - name: Save probe output to this branch
+        run: python pipeline/macro.py
+      - name: Save output to this branch
         run: |
           git config user.name "signals-bot"
           git config user.email "signals-bot@users.noreply.github.com"
-          git add probe
-          git commit -m "Probe output $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
-          git push
+          git add site/data/macro.json state/macro_cbgold.json
+          git commit -m "Macro check $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push && break; sleep 5; done
