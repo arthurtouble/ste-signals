@@ -1,0 +1,32 @@
+name: Macro source probe (branches only)
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pipeline/probe.py", ".github/workflows/macro-probe.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe sources
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+        run: python pipeline/probe.py
+      - name: Save probe output to this branch
+        run: |
+          git config user.name "signals-bot"
+          git config user.email "signals-bot@users.noreply.github.com"
+          git add probe
+          git commit -m "Probe output $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git push
