@@ -112,8 +112,19 @@ def net_liquidity(fred):
     return out
 
 
+def _ym(d, k):
+    m = int(d[:4]) * 12 + int(d[5:7]) - 1 + k
+    return f"{m // 12:04d}-{m % 12 + 1:02d}"
+
+
 def yoy_m(rows):
+    """Monthly yearly change. A single missing month (Oct 2025 CPI, lost to the shutdown) is filled with the
+    geometric mean of the months either side, the same rule as macro.yoy and features.Monthly."""
     idx = {d[:7]: v for d, v in rows}
+    for k in list(idx):
+        nxt, gap = _ym(k, 1), _ym(k, 2)
+        if nxt not in idx and gap in idx and idx[k] > 0 and idx[gap] > 0:
+            idx[nxt] = math.sqrt(idx[k] * idx[gap])
     return [(d, 100 * (v / idx[f"{int(d[:4]) - 1}{d[4:7]}"] - 1)) for d, v in rows if idx.get(f"{int(d[:4]) - 1}{d[4:7]}")]
 
 

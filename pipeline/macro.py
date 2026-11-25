@@ -217,7 +217,7 @@ T_SYS = "Own across systems: what one country takes, another protects."
 T_SHOCK = "Use commodities, trend-following and inflation-linked bonds for inflation shocks."
 
 # Inflation
-ind("inflation", "A", "cpi_long", "CPI inflation since 1914", "Yearly change in consumer prices, shaded by regime. Shows whether we live in a 1970s or a 2010s world.",
+ind("inflation", "A", "cpi_long", "CPI inflation since 1914", "Yearly change in consumer prices since 1914. The long chart shades each month by its inflation band, so you can see whether we live in a 1970s or a 2010s world.",
     T_INF, "BLS via FRED (CPIAUCNS)", FREDURL + "CPIAUCNS", "%", "m", lambda: yoy(fred("CPIAUCNS", "1913-01-01"), "m"))
 ind("inflation", "A", "core_pce", "Core PCE inflation", "The Fed's target measure (2%), excluding food and energy. 12 months; the 3-month annualized rate shows turns early.",
     T_GOV, "BEA via FRED (PCEPILFE)", FREDURL + "PCEPILFE", "%", "m", lambda: yoy(fred("PCEPILFE", "1959-01-01"), "m"), dec=2,
