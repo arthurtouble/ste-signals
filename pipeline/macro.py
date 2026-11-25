@@ -451,14 +451,21 @@ def remember(look, specials):
     hist = sorted(hist, key=lambda h: h["date"])[-400:]
     with open(HIST, "w") as f:
         json.dump(hist, f, indent=0)
+    # for each label, when it last changed and what it was before (only once the history shows a change)
+    last = {}
+    for k, _ in TRACK:
+        for a, b in zip(hist[-2::-1], hist[::-1]):
+            if a.get(k) is not None and a.get(k) != snap.get(k):
+                last[k] = {"date": b["date"], "from": a.get(k)}
+                break
     cut = (D(today_) - timedelta(days=7)).isoformat()
     old = [h for h in hist if h["date"] <= cut]
     if not old:
-        return {"since": None, "first": hist[0]["date"], "items": []}
+        return {"since": None, "first": hist[0]["date"], "items": [], "last": last}
     base = old[-1]
-    items = [{"what": name, "from": base.get(k), "to": snap.get(k)} for k, name in TRACK
+    items = [{"key": k, "what": name, "from": base.get(k), "to": snap.get(k)} for k, name in TRACK
              if base.get(k) is not None and snap.get(k) is not None and base.get(k) != snap.get(k)]
-    return {"since": base["date"], "items": items}
+    return {"since": base["date"], "items": items, "last": last}
 
 
 def main():

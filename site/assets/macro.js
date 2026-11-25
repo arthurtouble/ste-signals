@@ -582,9 +582,17 @@
     return sgn(v, 1, '%');
   }
   var UNUSUAL = 0.1;
+  // green for good news for an investor in stocks, red for bad; yields, the dollar and oil stay neutral (good or bad depends on why)
+  var RISKUP = {vix: 1, hy: 1}, PRICE = {spx: 1, acwi: 1, gold: 1, btc: 1};
+  function toneCls(r, v) {
+    if (v == null || Math.abs(v) < (r.kind === 'bp' ? 1 : 0.05)) return '';
+    if (PRICE[r.key]) return v > 0 ? 'up' : 'dn';
+    if (RISKUP[r.key]) return v > 0 ? 'dn' : 'up';
+    return '';
+  }
   function crossCard(X) {
     var c = el('div', 'card wide cross');
-    c.appendChild(lab('Markets', 'Level: latest close. Changes over 1 week, 1 month and 1 year: percent for prices, basis points for yields and spreads, points for the VIX. A dot marks a 1-month move bigger than 90% of 1-month moves over the past 10 years. Range: where today sits between the low and the high, over 52 weeks for prices and 10 years for yields, spreads, the dollar, the VIX and oil (3 years for the high-yield spread, all FRED publishes). Sources: FRED, Twelve Data and the S&P 500 closes used for the odds.'));
+    c.appendChild(lab('Markets', 'Level: latest close. Changes over 1 week, 1 month and 1 year: percent for prices, basis points for yields and spreads, points for the VIX. A dot marks a 1-month move bigger than 90% of 1-month moves over the past 10 years. Range: where today sits between the low and the high, over 52 weeks for prices and 10 years for yields, spreads, the dollar, the VIX and oil (3 years for the high-yield spread, all FRED publishes). Green and red: good or bad for stocks (rises in stocks, gold and Bitcoin; falls in the VIX and the high-yield spread). Yields, the dollar and oil stay uncoloured, because a rise can be good or bad. Sources: FRED, Twelve Data and the S&P 500 closes used for the odds.'));
     var tw = el('div', 'tw'), t = el('table', 'xt');
     t.innerHTML = '<thead><tr><th>Market</th><th class="r">Level</th><th class="r desk">1 week</th><th class="r">1 month</th><th class="r">1 year</th><th class="desk">Range</th><th class="desk">Past year</th></tr></thead>';
     var tb = el('tbody');
@@ -592,11 +600,11 @@
       var tr = el('tr'), odd = r.m1_rank != null && r.m1_rank <= UNUSUAL;
       var nm = el('td'); nm.appendChild(el('span', 'nog', r.name)); nm.appendChild(el('div', 'cap', day(r.as_of).replace(/ 20\d\d$/, ''))); tr.appendChild(nm);
       tr.appendChild(el('td', 'num', crossFmt(r, r.value)));
-      tr.appendChild(el('td', 'num desk', crossChg(r, r.w1)));
-      var m = el('td', 'num' + (odd ? ' odd' : ''), crossChg(r, r.m1));
+      tr.appendChild(el('td', 'num desk ' + toneCls(r, r.w1), crossChg(r, r.w1)));
+      var m = el('td', 'num ' + toneCls(r, r.m1) + (odd ? ' odd' : ''), crossChg(r, r.m1));
       if (odd) { m.dataset.tip = 'Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.'; m.tabIndex = 0; }
       tr.appendChild(m);
-      tr.appendChild(el('td', 'num', crossChg(r, r.y1)));
+      tr.appendChild(el('td', 'num ' + toneCls(r, r.y1), crossChg(r, r.y1)));
       var rg = el('td', 'desk'), bar = el('div', 'rng'), dot = el('i');
       var pos = r.hi > r.lo ? (r.value - r.lo) / (r.hi - r.lo) : 0.5; dot.style.left = (100 * pos) + '%'; bar.appendChild(dot); rg.appendChild(bar);
       var yrs = Math.round((Date.parse(r.as_of) - Date.parse(r.from)) / 3.156e10); rg.dataset.tip = (yrs <= 1 ? '52-week' : yrs + '-year') + ' range: low ' + crossFmt(r, r.lo) + ', high ' + crossFmt(r, r.hi) + '. Today is above ' + Math.round(100 * r.pctile) + '% of daily closes since ' + day(r.from) + '.';
@@ -639,7 +647,7 @@
     var c = el('div', 'card oddsc');
     c.appendChild(lab('Top and bottom odds', 'How often each asset was higher (bottom odds) or lower (top odds) over the next year after past readings like today\'s, next to its normal rate. Highlighted: 10 points or more above normal. Details and every signal are on the Odds page.'));
     c.appendChild(el('div', 'read', O.takeaway || ''));
-    var t = el('table', 'nc'), h = '<thead><tr><th>Asset</th><th class="r">Bottom</th><th class="r">Top</th></tr></thead><tbody>';
+    var t = el('table', 'nc'), h = '<thead><tr><th>Asset</th><th class="r">Bottom <span class="cap">vs normal</span></th><th class="r">Top <span class="cap">vs normal</span></th></tr></thead><tbody>';
     var cell = function (x, col) {
       if (!x) return '<td class="num cap">no tested signal</td>';
       var lift = x.est - x.base >= 0.10;
@@ -677,34 +685,84 @@
     return gloss(c);
   }
 
-  function changedCard(L, X, N) {
-    var c = el('div', 'card wide changed');
-    var ch = L.changes || {};
-    c.appendChild(lab('What changed', 'Labels: our regime labels today against the same labels a week earlier. Moves: markets whose 1-month move is bigger than 90% of 1-month moves over the past 10 years. Inflation: the latest CPI or PCE release against the Cleveland Fed nowcast.'));
-    var ul = el('ul', 'list');
-    var add = function (h) { var li = el('li'); li.innerHTML = h; ul.appendChild(li); };
-    if (ch.since) {
-      if (ch.items.length) ch.items.forEach(function (x) { add('<b>' + x.what + ':</b> ' + x.from + ' → ' + x.to + ' <span class="cap">since ' + day(ch.since).replace(/ 20\d\d$/, '') + '</span>'); });
-      else add('<b>Labels:</b> no change since ' + day(ch.since).replace(/ 20\d\d$/, '') + '.');
-    } else if (ch.first) {
-      add('<b>Labels:</b> tracked from ' + day(ch.first).replace(/ 20\d\d$/, '') + '. The first week-on-week comparison appears on ' + day(new Date(Date.parse(ch.first) + 7 * 864e5).toISOString()).replace(/ 20\d\d$/, '') + '.');
-    }
-    ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; }).forEach(function (r) {
-      add('<b>' + r.name + ':</b> ' + crossChg(r, r.m1) + ' in a month, bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of monthly moves over 10 years');
-    });
+  // ---------- the five regime tiles at the top of the front page
+  var cap1 = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
+  var short = function (d) { return day(d).replace(/ 20\d\d$/, ''); };
+  function tilesCard(M, by, L) {
+    var P = L.pieces || {}, last = (L.changes || {}).last || {}, F = M.fed || {};
+    var val = function (id) { return by[id] ? by[id].value : null; };
+    var g = el('div', 'tiles');
+    var tile = function (key, title, tone, label, value, sub, tip) {
+      var t = el('div', 'tile t-' + tone);
+      var h = el('div', 'tk', title); if (tip) h.appendChild(info(tip)); t.appendChild(h);
+      t.appendChild(el('div', 'tl', label));
+      if (value) { var v = el('div', 'tv'); v.innerHTML = value; t.appendChild(v); }
+      if (sub) { var s = el('div', 'ts'); s.innerHTML = sub; t.appendChild(s); }
+      var ch = key && last[key];
+      if (ch && Date.now() - Date.parse(ch.date) < 31 * 864e5) t.appendChild(el('div', 'tc', 'Changed ' + short(ch.date) + ', was ' + ch.from));
+      g.appendChild(gloss(t));
+    };
+    // inflation
+    var core = val('core_pce'), c3 = val('core_pce_3m');
+    tile('inflation', 'Inflation', {'Below target': 'ok', 'Near target': 'ok', 'Elevated': 'warn', 'High': 'bad'}[P.inflation] || 'neu',
+      (P.inflation || 'n/a'),
+      core != null ? 'Core PCE <b>' + num(core, 2) + '%</b>' + (P.inflation_dir ? ', ' + P.inflation_dir : '') : '',
+      (c3 != null ? '3-month pace ' + num(c3, 1) + '% annualized' : '') + ' · target 2%',
+      'Core PCE (the Fed\'s preferred measure) over 12 months. Below 2%: below target; 2 to 3%: near target; 3 to 5%: elevated; over 5%: high. Steady, rising or falling compares the last 3 months, annualized, with the 12-month rate.');
+    // the Fed
+    var tg = F.target, lm = F.last_move;
+    tile('fed_move', 'The Fed', {cutting: 'ok', 'on hold': 'neu', hiking: 'warn'}[P.fed_move] || 'neu', cap1(P.fed_move || 'n/a'),
+      tg ? 'Rate <b>' + num(tg[0], 2) + ' to ' + num(tg[1], 2) + '%</b>' : '',
+      (P.policy ? 'Policy ' + P.policy : '') + (lm ? ' · last move ' + (lm.chg > 0 ? '+' : '−') + Math.round(Math.abs(lm.chg) * 100) + ' bp on ' + short(lm.date) : ''),
+      'Hiking: a rate rise in the last 6 months; cutting: a cut in the last 3 months. Policy tight, neutral or loose compares the real policy rate with the Fed\'s own estimate of neutral.');
+    // growth
+    var ur = val('unrate'), pay = val('payrolls'), gn = val('gdpnow');
+    tile('growth', 'Growth and jobs', {expanding: 'ok', slowing: 'warn', 'recession warning': 'bad'}[P.growth] || 'neu', cap1(P.growth || 'n/a'),
+      ur != null ? 'Unemployment <b>' + num(ur, 1) + '%</b>' : '',
+      (pay != null ? 'Jobs ' + sgn(pay, 0, 'k') + ' a month' : '') + (gn != null ? ' · GDP nowcast ' + num(gn, 1) + '%' : ''),
+      'Jobs: payroll growth, 3-month average. GDP nowcast: the Atlanta Fed GDPNow estimate for this quarter, annualized. Slowing if jobs grow under 50k a month or GDPNow is under 1%; a recession warning if unemployment rises fast (the Sahm rule).');
+    // stress
+    var vix = P.vix, hy = val('hy');
+    tile('stress', 'Market stress', P.stress ? 'bad' : vix != null && vix >= 20 ? 'warn' : 'ok', P.stress ? 'Stress' : vix != null && vix >= 20 ? 'Nervous' : 'Calm',
+      vix != null ? 'VIX <b>' + num(vix, 1) + '</b>' : '',
+      (hy != null ? 'High-yield spread ' + num(hy, 2) + '%' : '') + (P.stress ? '' : ' · no financial stress'),
+      'Stress: the St. Louis Fed stress index above 1, the high-yield spread above 6% or the VIX at 30 or more. Nervous: the VIX between 20 and 30 with none of those. Calm: the VIX under 20.');
+    // stocks
+    var sp = ((M.ladder || {}).rows || []).filter(function (r) { return r.key === 'spx'; })[0], gl = ((M.ladder || {}).rows || []).filter(function (r) { return r.key === 'acwi'; })[0];
+    var so = P.selloff || {}, dd = sp ? sp.dd : null;
+    tile('fall', 'Stocks', dd == null ? 'neu' : dd > -5 ? 'ok' : dd > -10 ? 'neu' : dd > -20 ? 'warn' : 'bad',
+      so.active ? so.label : dd != null && dd > -5 ? 'Near the high' : 'Pullback',
+      dd != null ? 'S&amp;P 500 <b>' + num(dd, 1).replace('-', '−') + '%</b> from high' : '',
+      (gl ? 'Global stocks ' + num(gl.dd, 1).replace('-', '−') + '%' : '') + (so.active ? '' : ' · a sell-off starts at −10%'),
+      'The fall from the all-time closing high. A sell-off starts at a 10% fall; we then label it a panic, an inflation sell-off or an ordinary correction (Method tab on the Macro page).');
+    return g;
+  }
+
+  // ---------- what's new: the latest inflation prints against the nowcast, today's releases, unusual moves, label changes
+  function newsCard(M, L) {
+    var c = el('div', 'card wide news'), X = M.cross, N = M.nowcast, ch = L.changes || {};
+    c.appendChild(lab('What\'s new', 'Inflation: the latest CPI and PCE releases against the Cleveland Fed nowcast made just before them. Hotter or cooler when the miss is bigger than the nowcast\'s average miss over 2 years; red means hotter, green cooler. Unusual moves: markets whose 1-month move is bigger than 90% of 1-month moves over the past 10 years. Changes: our regime labels against a week earlier.'));
+    var ul = el('ul', 'nl');
+    var add = function (k, h) { var li = el('li'); li.appendChild(el('span', 'nk', k)); var b = el('span', 'nb'); b.innerHTML = h; li.appendChild(b); ul.appendChild(li); };
     if (N && N.measures) {
       var by = {}; N.measures.forEach(function (m) { by[m.key] = m; });
-      var best = null;
       [['cpi', 'core_cpi', 'CPI'], ['pce', 'core_pce', 'PCE']].forEach(function (g) {
         var hm = by[g[0]], cm = by[g[1]]; if (!hm || !cm || !hm.history.length || !cm.history.length) return;
         var H = hm.history[hm.history.length - 1], C = cm.history[cm.history.length - 1];
-        if (!best || H.released > best.H.released) best = {H: H, C: C, cm: cm, name: g[2]};
+        var sh = surp(H, 'm', typical(hm, 'm')), sc = surp(C, 'm', typical(cm, 'm'));
+        var badge = function (s) { return s.word ? '<span class="pill ' + (s.word === 'hotter' ? 'p-bad' : s.word === 'cooler' ? 'p-ok' : 'p-neu') + '">' + cap1(s.word) + '</span>' : ''; };
+        add(mon(H.month).split(' ')[0] + ' ' + g[2],
+          '<span class="nn">Core <b>' + p2(C.actual_m) + '</b> vs ' + p2(C.nowcast_m) + ' expected ' + badge(sc) + '</span>' +
+          '<span class="nn">Headline <b>' + p2(H.actual_m) + '</b> vs ' + p2(H.nowcast_m) + ' ' + badge(sh) + '</span>' +
+          '<span class="cap">month on month · ' + num(H.actual_y, 1) + '% over a year · out ' + short(H.released) + '</span>');
       });
-      if (best) {
-        var s = surp(best.C, 'm', typical(best.cm, 'm'));
-        add('<b>' + mon(best.H.month).split(' ')[0] + ' ' + best.name + '</b> <span class="cap">(' + day(best.H.released).replace(/ 20\d\d$/, '') + ')</span>: ' + p2(best.H.actual_m) + ' vs ' + p2(best.H.nowcast_m) + ' expected; core ' + p2(best.C.actual_m) + ' vs ' + p2(best.C.nowcast_m) + (s.word ? ', ' + (s.word === 'in line' ? 'in line' : s.word + ' than expected') : ''));
-      }
     }
+    var t0 = todayLocal(), today = ((M.calendar || {}).releases || []).filter(function (r) { return r.next === t0; }).map(function (r) { return r.name; });
+    ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date === t0) today.push('Fed decision'); });
+    if (today.length) add('Out today', today.join(' · ') + ' <span class="cap">8:30 New York, 17:30 Dubai</span>');
+    var odd = ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; });
+    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">(bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months over 10 years)</span></span>'; }).join(''));
+    if (ch.since && ch.items.length) add('Changes this week', ch.items.map(function (x) { return '<span class="nn">' + x.what + ': ' + x.from + ' → <b>' + x.to + '</b></span>'; }).join(''));
     c.appendChild(ul);
     return gloss(c);
   }
@@ -713,7 +771,8 @@
   var FRONT = ['core_pce', 'cpi', 'fwd5y5', 'mkt_path', 'unrate', 'real10', 'm2', 'spx_gold'];
   function frontPage(M, O, by, L) {
     var Q = $('panels');
-    Q.appendChild(changedCard(L, M.cross, M.nowcast));
+    Q.appendChild(tilesCard(M, by, L));
+    Q.appendChild(newsCard(M, L));
     var g1 = el('div', 'grid two'); Q.appendChild(g1);
     if (O) { g1.appendChild(oddsCard(O)); g1.appendChild(signalsCard(O)); }
     if (M.cross && M.cross.rows && M.cross.rows.length) { var g2 = el('div', 'grid'); g2.appendChild(crossCard(M.cross)); Q.appendChild(g2); }
