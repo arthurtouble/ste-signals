@@ -58,5 +58,17 @@
 "stress": "off",
 "selloff": "none",
 "fall": "less than 10% below"
+},
+{
+"date": "2026-11-30",
+"state": "Normal times",
+"inflation": "Elevated",
+"inflation_dir": "rising",
+"policy": "loose",
+"fed_move": "hiking",
+"growth": "expanding",
+"stress": "off",
+"selloff": "none",
+"fall": "less than 10% below"
 }
 ]
