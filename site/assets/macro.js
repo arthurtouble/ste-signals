@@ -139,7 +139,7 @@
 
   // ---------- inflation bands (the same rule as the regime label)
   var BANDS = [[null, 2, 'Below target'], [2, 3, 'Near target'], [3, 5, 'Elevated'], [5, null, 'High']];
-  var BCOL = {'Below target': 'var(--c0)', 'Near target': 'var(--ok)', 'Elevated': 'var(--near)', 'High': 'var(--bad)'};
+  var BCOL = {'Below target': 'var(--chart-2)', 'Near target': 'var(--positive)', 'Elevated': 'var(--chart-4)', 'High': 'var(--danger)'};
   var BTXT = {'Below target': 'Below 2%', 'Near target': '2 to 3%', 'Elevated': '3 to 5%', 'High': 'Over 5%'};
   function band(v) { for (var k = 0; k < BANDS.length; k++) { var b = BANDS[k]; if ((b[0] == null || v >= b[0]) && (b[1] == null || v < b[1])) return b[2]; } return null; }
   function bandLegend(extra) {
@@ -154,7 +154,7 @@
     for (var k = 0; k <= pts.length; k++) {
       var b = k < pts.length ? band(pts[k][1]) : null;
       if (b !== runBand) {
-        if (runBand) { var x0 = x(pts[runStart][0]), x1 = k < pts.length ? x(pts[k][0]) : endX; svg.appendChild(s('rect', {x: x0.toFixed(1), y: top, width: Math.max(0.5, x1 - x0).toFixed(1), height: h, fill: BCOL[runBand], 'fill-opacity': 0.2})); }
+        if (runBand) { var x0 = x(pts[runStart][0]), x1 = k < pts.length ? x(pts[k][0]) : endX; svg.appendChild(s('rect', {x: x0.toFixed(1), y: top, width: Math.max(0.5, x1 - x0).toFixed(1), height: h, fill: BCOL[runBand], 'fill-opacity': 0.14})); }
         runStart = k; runBand = b;
       }
     }
@@ -172,10 +172,10 @@
     var x = function (d) { return 2 + (Date.parse(d) - t0) / ((t1 - t0) || 1) * (W - 8); };
     var y = function (val) { return 3 + (hi - val) / (hi - lo) * (H - 6); };
     if (opts.bands) shade(svg, rows.filter(function (r) { return r[1] != null; }), x, 0, H, W);
-    if (lo < 0 && hi > 0) svg.appendChild(s('line', {x1: 0, x2: W, y1: y(0), y2: y(0), stroke: 'var(--line)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'}));
+    if (lo < 0 && hi > 0) svg.appendChild(s('line', {x1: 0, x2: W, y1: y(0), y2: y(0), stroke: 'var(--chart-grid)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'}));
     if (opts.ref != null && opts.ref > lo && opts.ref < hi) svg.appendChild(s('line', {x1: 0, x2: W, y1: y(opts.ref), y2: y(opts.ref), stroke: 'var(--muted)', 'stroke-dasharray': '3 3', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'}));
     var d = ''; rows.forEach(function (r) { if (r[1] == null) return; d += (d ? 'L' : 'M') + x(r[0]).toFixed(1) + ',' + y(r[1]).toFixed(1); });
-    svg.appendChild(s('path', {d: d, fill: 'none', stroke: opts.bands ? 'var(--fg)' : 'var(--c0)', 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke'}));
+    svg.appendChild(s('path', {d: d, fill: 'none', stroke: opts.bands ? 'var(--chart-baseline)' : 'var(--chart-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke'}));
     var L = rows[rows.length - 1];
     svg.appendChild(s('circle', {cx: x(L[0]), cy: y(L[1]), r: 2.6, fill: opts.bands ? 'var(--fg)' : 'var(--c0)'}));
     var holder = el('div'); holder.appendChild(svg);
@@ -257,18 +257,19 @@
     box.appendChild(lab('Inflation since 1914, shaded by regime', 'Each month\'s background shows the band inflation was in that month, with the same bands and the same measure as the regime label: core PCE, the Fed\'s measure, from 1960, and CPI before that, when core PCE did not exist. Bands: below 2%, 2 to 3%, 3 to 5% and over 5%. The grey marks at the top show the only time since 1960 that the money supply (M2) shrank over a year. The axis is cut at −12% and 20%; deflation in 1921 and inflation in 1917 to 1920 went beyond it.'));
     var RANGES = [['all', 'Since 1914', 1914], ['50', '50 years', null], ['10', '10 years', null]];
     var chips = el('div', 'chips sm'), holder = el('div'), read = el('div', 'readout');
-    box.appendChild(chips); box.appendChild(holder); box.appendChild(read);
+    box.appendChild(chips);
     var lastYear = +R.cpi[R.cpi.length - 1][0].slice(0, 4);
-    var m2 = el('span'); var mi = el('i', 'sw'); mi.style.background = 'var(--muted)'; m2.appendChild(mi); m2.appendChild(document.createTextNode('Money supply (M2) shrank'));
-    var lc = el('span'); var li = el('i'); li.style.background = 'var(--fg)'; lc.appendChild(li); lc.appendChild(document.createTextNode('CPI'));
-    var lp = el('span'); var lpi = el('i'); lpi.style.background = 'var(--c1)'; lp.appendChild(lpi); lp.appendChild(document.createTextNode('Core PCE'));
-    box.appendChild(gloss(bandLegend([lc, lp, m2])));
+    var m2 = el('span'); var mi = el('i', 'sw'); mi.style.background = 'var(--chart-8)'; m2.appendChild(mi); m2.appendChild(document.createTextNode('Money supply (M2) shrank'));
+    var lc = el('span'); var li = el('i'); li.style.background = 'var(--chart-2)'; lc.appendChild(li); lc.appendChild(document.createTextNode('CPI'));
+    var lp = el('span'); var lpi = el('i'); lpi.style.background = 'var(--chart-1)'; lp.appendChild(lpi); lp.appendChild(document.createTextNode('Core PCE'));
+    box.appendChild(gloss(bandLegend([lp, lc, m2])));
+    box.appendChild(holder); box.appendChild(read);
     var pceAt = {}; R.core_pce.forEach(function (p) { pceAt[p[0]] = p[1]; });
     function draw(key) {
       [].forEach.call(chips.children, function (b) { b.classList.toggle('on', b.dataset.k === key); });
       var from = key === 'all' ? '1914-01' : (lastYear - (+key)) + R.cpi[R.cpi.length - 1][0].slice(4);
       var pts = R.cpi.filter(function (p) { return p[0] >= from; }), pce = R.core_pce.filter(function (p) { return p[0] >= from; });
-      var narrow = innerWidth < 700, W = narrow ? 400 : 1000, H = narrow ? 240 : (opt.h || 280), m = {t: 16, r: 8, b: 22, l: narrow ? 32 : 38};
+      var narrow = innerWidth < 700, W = narrow ? 400 : 1000, H = narrow ? 250 : (opt.h || 300), m = {t: 16, r: narrow ? 34 : 48, b: 28, l: 0};
       var t = function (ym) { return Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1); };
       var t0 = t(pts[0][0]), t1 = t(pts[pts.length - 1][0]) + 30 * 864e5;
       var x = function (ym) { return m.l + (t(ym) - t0) / (t1 - t0) * (W - m.l - m.r); };
@@ -282,23 +283,26 @@
       (R.m2_falls || []).forEach(function (f) {
         var a = f.start.slice(0, 7), b = f.end.slice(0, 7); if (b < from) return;
         var xa = x(a < from ? from : a), xb = x(b);
-        svg.appendChild(s('rect', {x: xa, y: 2, width: Math.max(3, xb - xa), height: 8, fill: 'var(--muted)', rx: 2}));
+        svg.appendChild(s('rect', {x: xa, y: 2, width: Math.max(3, xb - xa), height: 8, fill: 'var(--chart-8)', rx: 2}));
       });
       for (var g = Math.ceil(lo / step) * step; g <= hi; g += step) {
-        svg.appendChild(s('line', {x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), stroke: g === 0 ? 'var(--muted)' : 'var(--grid)', 'stroke-width': g === 0 ? 0.9 : 0.6}));
-        var tx = s('text', {x: m.l - 5, y: y(g) + 4, 'text-anchor': 'end'}); tx.textContent = g + '%'; svg.appendChild(tx);
+        svg.appendChild(s('line', {x1: m.l, x2: W, y1: y(g), y2: y(g), stroke: g === 0 ? 'var(--chart-baseline)' : 'var(--chart-grid)', 'stroke-width': g === 0 ? 1.5 : 1}));
+        if (y(g) - 5 > 10) { var tx = s('text', {x: W, y: y(g) - 5, 'text-anchor': 'end', class: 'val'}); tx.textContent = g + '%'; svg.appendChild(tx); }
       }
       var span = lastYear - +pts[0][0].slice(0, 4), ys = span > 60 ? (narrow ? 20 : 10) : span > 20 ? (narrow ? 10 : 5) : (narrow ? 2 : 1);
-      for (var yr = Math.ceil(+pts[0][0].slice(0, 4) / ys) * ys; yr <= lastYear; yr += ys) { if (yr + '-01' < pts[0][0]) continue; var tx2 = s('text', {x: x(yr + '-01'), y: H - 5, 'text-anchor': 'middle'}); tx2.textContent = yr; svg.appendChild(tx2); }
+      for (var yr = Math.ceil(+pts[0][0].slice(0, 4) / ys) * ys; yr <= lastYear; yr += ys) { if (yr + '-01' < pts[0][0]) continue; var xy = x(yr + '-01'); if (xy < 16 || xy > W - 16) continue; svg.appendChild(s('line', {x1: xy, x2: xy, y1: H - m.b, y2: H - m.b + 5, stroke: 'var(--chart-baseline)'})); var tx2 = s('text', {x: xy, y: H - 6, 'text-anchor': 'middle', class: 'yr'}); tx2.textContent = yr; svg.appendChild(tx2); }
+      svg.appendChild(s('line', {x1: m.l, x2: W, y1: H - m.b, y2: H - m.b, stroke: 'var(--chart-baseline)', 'stroke-width': 1.5}));
       var line = function (arr, stroke, w) { var d = ''; arr.forEach(function (p) { d += (d ? 'L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); }); svg.appendChild(s('path', {d: d, fill: 'none', stroke: stroke, 'stroke-width': w, 'stroke-linejoin': 'round'})); };
-      line(pts, 'var(--fg)', key === 'all' ? 1.1 : 1.6);
-      line(pce, 'var(--c1)', key === 'all' ? 1.3 : 1.8);
-      var cur = s('line', {y1: m.t, y2: H - m.b, stroke: 'var(--fg)', 'stroke-width': 0.8, 'stroke-dasharray': '3 3', visibility: 'hidden'}); svg.appendChild(cur);
-      var dot = s('circle', {r: 3.5, fill: 'var(--fg)'}); svg.appendChild(dot);
+      line(pts, 'var(--chart-2)', key === 'all' ? 1.5 : narrow ? 2 : 2.5);
+      line(pce, 'var(--chart-1)', key === 'all' ? 2 : narrow ? 2.5 : 3);
+      var cur = s('line', {y1: m.t, y2: H - m.b, stroke: 'var(--chart-baseline)', 'stroke-width': 1, 'stroke-dasharray': '3 3', visibility: 'hidden'}); svg.appendChild(cur);
+      var dot = s('circle', {r: 4.5, fill: 'var(--chart-2)', stroke: 'var(--chart-dot-ring)', 'stroke-width': 2}); svg.appendChild(dot);
+      var dot2 = s('circle', {r: 4.5, fill: 'var(--chart-1)', stroke: 'var(--chart-dot-ring)', 'stroke-width': 2}); svg.appendChild(dot2);
       function at(k) {
         var p = pts[k]; dot.setAttribute('cx', x(p[0])); dot.setAttribute('cy', y(p[1]));
         cur.setAttribute('x1', x(p[0])); cur.setAttribute('x2', x(p[0]));
         var c = pceAt[p[0]];
+        dot2.setAttribute('visibility', c != null ? 'visible' : 'hidden'); if (c != null) { dot2.setAttribute('cx', x(p[0])); dot2.setAttribute('cy', y(c)); }
         read.textContent = period(p[0], 'm') + ': CPI ' + num(p[1], 1) + '%' + (c != null ? ' · core PCE ' + num(c, 1) + '%' : '') + ' · ' + BTXT[band(c != null ? c : p[1])];
       }
       at(pts.length - 1);
@@ -324,7 +328,7 @@
   function dotPlot(F) {
     var S = F.sep, P = F.sep_prev, box = el('div', 'card wide chartbox');
     box.appendChild(lab('Dot plot: where each Fed official expects the policy rate at year end', 'Each dot is one official\'s projection for the fed funds rate at the end of that year. The Fed publishes them 4 times a year. In the table, the previous round\'s median is in brackets where it differs.'));
-    var years = S.years, W = 1000, H = 300, m = {t: 14, r: 14, b: 26, l: 40};
+    var years = S.years, W = 1000, H = 300, m = {t: 14, r: 48, b: 30, l: 0};
     var all = []; years.forEach(function (yv) { (S.dots[yv] || []).forEach(function (d) { all.push(d[0]); }); });
     if (F.mid != null) all.push(F.mid);
     var lo = Math.floor(Math.min.apply(null, all) * 2) / 2 - 0.25, hi = Math.ceil(Math.max.apply(null, all) * 2) / 2 + 0.25;
@@ -332,29 +336,30 @@
     var y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
     var svg = s('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'FOMC dot plot'});
     for (var g = Math.ceil(lo * 2) / 2; g <= hi; g += 0.5) {
-      svg.appendChild(s('line', {x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), stroke: 'var(--grid)'}));
-      var tx = s('text', {x: m.l - 6, y: y(g) + 4, 'text-anchor': 'end'}); tx.textContent = g.toFixed(1) + '%'; svg.appendChild(tx);
+      svg.appendChild(s('line', {x1: m.l, x2: W, y1: y(g), y2: y(g), stroke: 'var(--chart-grid)'}));
+      var tx = s('text', {x: W, y: y(g) - 5, 'text-anchor': 'end', class: 'val'}); tx.textContent = g.toFixed(1) + '%'; svg.appendChild(tx);
     }
     if (F.mid != null) {
       svg.appendChild(s('line', {x1: m.l, x2: W - m.r, y1: y(F.mid), y2: y(F.mid), stroke: 'var(--muted)', 'stroke-dasharray': '5 4'}));
       var tt = s('text', {x: m.l + 4, y: y(F.mid) - 5}); tt.textContent = 'Today: ' + F.target[0].toFixed(2) + ' to ' + F.target[1].toFixed(2) + '%'; svg.appendChild(tt);
     }
+    svg.appendChild(s('line', {x1: m.l, x2: W, y1: H - m.b, y2: H - m.b, stroke: 'var(--chart-baseline)', 'stroke-width': 1.5}));
     var med = (S.medians['Federal funds rate'] || {}).now || [], pmed = (S.medians['Federal funds rate'] || {}).prev || [];
     years.forEach(function (yv, k) {
       var cx = m.l + cw * (k + 0.5);
-      var tx = s('text', {x: cx, y: H - 6, 'text-anchor': 'middle'}); tx.textContent = yv; svg.appendChild(tx);
+      var tx = s('text', {x: cx, y: H - 8, 'text-anchor': 'middle', class: 'yr'}); tx.textContent = yv; svg.appendChild(tx);
       (S.dots[yv] || []).forEach(function (d) {
-        for (var j = 0; j < d[1]; j++) svg.appendChild(s('circle', {cx: cx + (j - (d[1] - 1) / 2) * 11, cy: y(d[0]), r: 4.2, fill: 'var(--c0)'}));
+        for (var j = 0; j < d[1]; j++) svg.appendChild(s('circle', {cx: cx + (j - (d[1] - 1) / 2) * 11, cy: y(d[0]), r: 4.5, fill: 'var(--chart-1)'}));
         var hit = s('rect', {x: cx - Math.max(14, d[1] * 5.5 + 6), y: y(d[0]) - 9, width: 2 * Math.max(14, d[1] * 5.5 + 6), height: 18, fill: 'transparent', class: 'hit', tabindex: 0});
         hit.dataset.tip = yv + ': ' + d[1] + (d[1] === 1 ? ' official expects ' : ' officials expect ') + num(d[0], 3) + '% at year end'; svg.appendChild(hit);
       });
-      if (med[k] != null) { var yy = y(+med[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yy, y2: yy, stroke: 'var(--fg)', 'stroke-width': 1.6})); }
-      if (pmed[k] != null) { var yp = y(+pmed[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yp, y2: yp, stroke: 'var(--c1)', 'stroke-width': 1.4, 'stroke-dasharray': '4 3'})); }
+      if (med[k] != null) { var yy = y(+med[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yy, y2: yy, stroke: 'var(--chart-baseline)', 'stroke-width': 3})); }
+      if (pmed[k] != null) { var yp = y(+pmed[k]); svg.appendChild(s('line', {x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: yp, y2: yp, stroke: 'var(--chart-4)', 'stroke-width': 2.5, 'stroke-dasharray': '6 4'})); }
     });
     box.appendChild(svg);
     var lg = el('div', 'legend');
-    lg.innerHTML = '<span><i style="background:var(--c0);height:8px;width:8px;border-radius:50%"></i>One official</span><span><i style="background:var(--fg)"></i>Median, ' + day(S.date) + '</span>' + (P ? '<span><i style="background:var(--c1)"></i>Median, ' + day(P.date) + '</span>' : '') + '<span><a href="' + S.url + '" target="_blank" rel="noopener">Fed projection tables</a></span>';
-    box.appendChild(lg);
+    lg.innerHTML = '<span><i style="background:var(--chart-1);height:9px;width:9px;border-radius:50%"></i>One official</span><span><i style="background:var(--chart-baseline)"></i>Median, ' + day(S.date) + '</span>' + (P ? '<span><i style="background:var(--chart-4)"></i>Median, ' + day(P.date) + '</span>' : '') + '<span><a href="' + S.url + '" target="_blank" rel="noopener">Fed projection tables</a></span>';
+    box.insertBefore(lg, svg);
     var tw = el('div', 'tw'); var t = el('table'); var th = '<thead><tr><th>Median (previous)</th>' + years.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
     ['Federal funds rate', 'Core PCE inflation', 'PCE inflation', 'Unemployment rate', 'Change in real GDP'].forEach(function (k) {
       var r = S.medians[k]; if (!r) return;

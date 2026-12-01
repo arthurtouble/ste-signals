@@ -1,0 +1,36 @@
+name: Branch preview (site look only)
+
+# Uploads the site as it is on a work branch, with the data already committed there, as a preview version of the
+# ste-signals Worker: https://<branch>-ste-signals.stoned-rich-0v9840.workers.dev/. It never refreshes data and
+# never deploys to production.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["site/**", "wrangler.toml", ".github/workflows/preview.yml"]
+  workflow_dispatch:
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preview name and shared header
+        id: name
+        run: |
+          alias=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
+          echo "alias=$alias" >> "$GITHUB_OUTPUT"
+          # Until the shared STE header is live on ste.fund, previews load it from the ste-content preview.
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://ste.fund/foundations/shared/ste-chrome.js)
+          if [ "$code" != 200 ]; then
+            pre="https://claude-project-thread-vnovwx-ste-content.stoned-rich-0v9840.workers.dev/foundations/shared/"
+            sed -i "s#https://ste.fund/foundations/shared/#$pre#g" site/*.html
+            echo "Shared header from $pre"
+          fi
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.45.0"
+          command: versions upload --preview-alias ${{ steps.name.outputs.alias }}
+      - run: echo "Preview at https://${{ steps.name.outputs.alias }}-ste-signals.stoned-rich-0v9840.workers.dev/"
