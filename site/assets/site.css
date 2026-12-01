@@ -15,11 +15,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+.wrap { display: block; max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
 header h1 { font: 500 38px/1.1 var(--serif); margin: 0; letter-spacing: -.02em; color: var(--brand); font-synthesis: none; }
-nav.top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 13px; color: var(--muted); }
-nav.top a { text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; }
-nav.top a.on { color: var(--brand); border-color: var(--brand); background: var(--brand-soft); }
 .lede { font-size: 18px; margin: 10px 0 4px; max-width: 70ch; }
 .cap { font-size: 12.5px; color: var(--muted); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 24px 0; }
@@ -171,17 +168,6 @@ button.i:hover, button.i:focus-visible { color: var(--fg); border-color: var(--f
 }
 
 /* light and dark toggle */
-nav.top .navr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.theme { font: inherit; width: 32px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); cursor: pointer; padding: 0; margin-left: 2px; }
-.theme:hover { color: var(--fg); border-color: var(--fg); }
-.theme svg { width: 16px; height: 16px; }
-@media (max-width: 420px) {
-  nav.top { gap: 8px; }
-  nav.top > span:first-child { white-space: nowrap; }
-  nav.top .navr { flex-wrap: nowrap; gap: 2px; }
-  nav.top a { padding: 5px 8px; font-size: 12.5px; white-space: nowrap; }
-  .theme { width: 28px; height: 28px; flex: none; }
-}
 .nc td, .nc th { white-space: nowrap; }
 .nc td.num, .nc th.r { text-align: right; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
@@ -199,19 +185,6 @@ nav.top .navr { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; j
 svg .hit { cursor: help; outline: none; }
 
 /* brand header: STE (links to ste.fund) | Signals (links to this site's front page), same font and size */
-nav.top .brand { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
-nav.top .brand a { padding: 0; border: 0; border-radius: 0; font: 700 28px/1 var(--serif); letter-spacing: -.02em; font-synthesis: none; }
-nav.top .brand a.home { color: var(--brand); font-size: 31px; }
-nav.top .brand a.sub { color: var(--fg); font-weight: 500; font-size: 25px; }
-nav.top .brand i { display: inline-block; width: 1.5px; height: 26px; background: var(--muted); opacity: .45; }
-nav.top .brand a:hover { opacity: .75; }
-nav.top .navr a:hover { color: var(--brand); border-color: var(--brand); }
-@media (max-width: 420px) {
-  nav.top .brand { gap: 9px; }
-  nav.top .brand a.home { font-size: 25px; }
-  nav.top .brand a.sub { font-size: 20px; }
-  nav.top .brand i { height: 21px; }
-}
 
 /* front page */
 .grid.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); margin-top: 12px; }
@@ -247,11 +220,6 @@ nav.top .navr a:hover { color: var(--brand); border-color: var(--brand); }
   .xt .desk { display: none; }
   .xt th, .xt td { padding: 7px 5px; }
   .xt td:first-child { min-width: 0; }
-}
-/* the nav gets a second row on phones now that it has four links */
-@media (max-width: 380px) {
-  nav.top { flex-wrap: wrap; row-gap: 10px; }
-  nav.top .navr { width: 100%; justify-content: flex-start; order: 2; }
 }
 .tripc:not(.open) .wires li.more { display: none; }
 

@@ -8,11 +8,15 @@
 <link rel="icon" href="https://ste.fund/img/favicon-32x32.png" sizes="32x32">
 <link rel="preload" href="assets/fonts/BrilliantCutPro-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
-<script src="assets/theme.js"></script>
+<meta name="theme-color" content="#faf9f5">
+<link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-chrome.css">
+<!-- Shared STE header and footer (one source for every STE section, published by ste-content); also applies the light or dark choice before paint -->
+<script src="https://ste.fund/foundations/shared/ste-chrome.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <nav class="top"><span class="brand"><a class="home" href="https://ste.fund/" aria-label="STE home page">STE</a><i aria-hidden="true"></i><a class="sub" href="./">Signals</a></span><span class="navr"><a href="./">Today</a> <a href="macro" class="on">Macro</a> <a href="odds">Outlook</a> <button type="button" class="theme" id="theme" aria-label="Switch between light and dark"></button></span></nav>
+<ste-header current="Signals" theme glass><div class="ste-fallback"><a href="https://ste.fund/">STE</a></div></ste-header>
+<nav class="ste-subnav ste-chrome" aria-label="Signals"><div class="ste-shell"><a href="./">Today</a><a href="macro" aria-current="page">Macro</a><a href="odds">Outlook</a></div></nav>
+<main id="main" class="wrap">
   <header>
     <h1>Macro</h1>
     <p class="lede" id="headline">Loading…</p>
@@ -27,7 +31,8 @@
     Sources: FRED (St. Louis Fed), the Federal Reserve, US Treasury Fiscal Data, IMF, BIS, Cleveland Fed, Twelve Data, DefiLlama, Robert Shiller, Caldara and Iacoviello, World Gold Council. A source that fails is carried forward and marked, never estimated.<br>
     Underlined terms have a definition: hover on a computer, tap on a phone. The thinking behind it is in <a href="https://ste.fund/foundations/">STE Foundations</a>. Descriptive readings, not investment advice.
   </footer>
-</div>
+</main>
+<ste-footer><p class="ste-fallback">© STE · Dubai, UAE</p></ste-footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <script src="assets/scrub.js"></script>
 <script src="assets/macro.js"></script>
