@@ -20,10 +20,11 @@ jobs:
         run: |
           alias=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
           echo "alias=$alias" >> "$GITHUB_OUTPUT"
-          # Until the shared STE header is live on ste.fund, previews load it from the ste-content preview.
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://ste.fund/foundations/shared/ste-chrome.js)
-          if [ "$code" != 200 ]; then
-            pre="https://claude-project-thread-vnovwx-ste-content.stoned-rich-0v9840.workers.dev/foundations/shared/"
+          # Like Briefing and the main site, load the shared STE header from the ste-content preview of the same branch
+          # when there is one, so a nav change can be seen before it merges. Otherwise keep https://ste.fund/foundations/shared/.
+          slug=$(printf '%s' "$GITHUB_REF_NAME" | tr 'A-Z/_.' 'a-z---' | cut -c1-28 | sed 's/-*$//')
+          pre="https://$slug-ste-content.stoned-rich-0v9840.workers.dev/foundations/shared/"
+          if curl -fsS -o /dev/null "${pre}ste-chrome.js"; then
             sed -i "s#https://ste.fund/foundations/shared/#$pre#g" site/*.html
             echo "Shared header from $pre"
           fi
