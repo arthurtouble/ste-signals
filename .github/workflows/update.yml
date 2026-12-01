@@ -88,6 +88,11 @@ jobs:
           FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
         run: python pipeline/macro.py
 
+      - name: Plain-text snapshot for AI tools (site/data/today.md)
+        if: steps.mode.outputs.mode == 'full'
+        continue-on-error: true
+        run: python pipeline/snapshot.py
+
       - name: Save state and site data
         if: always() && steps.mode.outputs.mode == 'full'
         run: |

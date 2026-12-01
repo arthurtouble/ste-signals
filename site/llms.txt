@@ -1,0 +1,22 @@
+# STE Signals
+
+> Top & Bottom Signals by STE Investments, a family office in Dubai. Updated twice a day (06:37 and 18:37 Dubai time) from free public data: the macro regime (inflation, the Fed, growth, market stress), tested signals and the odds that Bitcoin, gold, the S&P 500 and four megatrends are near a bottom or a top. Descriptive readings, not investment advice.
+
+The pages draw their numbers with JavaScript. Today's readings as plain text: https://ste.fund/signals/data/today.md
+
+## Pages
+
+- [Today](https://ste.fund/signals/): the macro regime and what changed, the tested signals that are firing, the macro picture and the next 14 days.
+- [Macro](https://ste.fund/signals/macro): about 80 indicators on inflation, the Fed, money and credit, government debt, scarce assets and the world economy, with charts and the rules behind each regime label.
+- [Market outlook](https://ste.fund/signals/odds): the odds of a bottom or a top for each asset, with the signals behind them.
+- [Evidence and data](https://ste.fund/signals/evidence): how the odds held up through history, every signal tested, and the status of each data source.
+
+## Data (JSON)
+
+- [Odds and signals](https://ste.fund/signals/data/latest.json)
+- [Macro indicators](https://ste.fund/signals/data/macro.json)
+
+## Also on ste.fund
+
+- [Every STE section](https://ste.fund/llms.txt)
+- [STE Foundations](https://ste.fund/foundations/): the thinking behind these readings.
