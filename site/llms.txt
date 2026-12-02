@@ -19,4 +19,4 @@ The pages draw their numbers with JavaScript. Today's readings as plain text: ht
 ## Also on ste.fund
 
 - [Every STE section](https://ste.fund/llms.txt)
-- [STE Foundations](https://ste.fund/foundations/): the thinking behind these readings.
+- [STE philosophy](https://ste.fund/about/): the thinking behind these readings.
