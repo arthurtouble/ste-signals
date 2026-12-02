@@ -504,7 +504,7 @@
 
   function ladderCard(L, look) {
     var c = el('div', 'card wide');
-    c.appendChild(lab('Falls from the high, with STE\'s buying steps', 'STE Foundations (part 4) describes how we add to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high. The bar runs from 0 to 50% below the high; the marks are the four steps. This shows where markets stand, not advice.'));
+    c.appendChild(lab('Falls from the high, with STE\'s buying steps', 'STE Foundations (part 4) describes how we add to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high. The bar runs from 0 to 50% below the high; the marks are the four steps.'));
     (L.rows || []).forEach(function (r) {
       var row = el('div', 'lrow');
       row.appendChild(el('div', 'nm', r.name + ': ' + num(Math.abs(r.dd), 1) + '% below its high of ' + num(r.high, r.high > 1000 ? 0 : 2) + ' (' + day(r.high_date) + ')' + (r.deploy ? ' · ' + (r.deploy / 25) + ' of 4 steps reached' : '')));
@@ -767,7 +767,7 @@
     var t = new Date(M.generated_at), cnt = function (f) { return M.indicators.filter(f).length; };
     var fails = cnt(function (i) { return i.status === 'carried' || i.status === 'failed'; }), old = cnt(function (i) { return i.status === 'stale'; }), flg = cnt(function (i) { return i.checks && i.checks.length; });
     $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
-    if ($('fstatus')) $('fstatus').textContent = 'Updated twice a day, at 06:37 and 18:37 Dubai time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass our data checks' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
+    if ($('fstatus')) $('fstatus').textContent = 'Updated at 06:37 and 18:37 Dubai time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
 
     if (document.body.dataset.page === 'today') {
       fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
