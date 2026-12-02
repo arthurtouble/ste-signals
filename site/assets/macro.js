@@ -3,11 +3,11 @@
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   var SVG = 'http://www.w3.org/2000/svg';
   var s = function (tag, attrs) { var e = document.createElementNS(SVG, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; };
-  var day = function (d) { return d ? new Date(d.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}) : ''; };
+  var day = function (d) { return d ? new Date(d.slice(0, 10) + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}) : ''; };
   var period = function (d, f) {
     if (!d) return '';
     var t = new Date(d.slice(0, 10) + (d.length === 7 ? '-01' : '') + 'T12:00:00Z');
-    if (f === 'm') return t.toLocaleDateString('en-GB', {month: 'short', year: 'numeric', timeZone: 'UTC'});
+    if (f === 'm') return t.toLocaleDateString('en-US', {month: 'short', year: 'numeric', timeZone: 'UTC'});
     if (f === 'q') return 'Q' + (Math.floor(t.getUTCMonth() / 3) + 1) + ' ' + t.getUTCFullYear();
     return day(d);
   };
@@ -385,7 +385,7 @@
 
   function fedCard(F, CAL) {
     var c = el('div', 'card');
-    c.appendChild(lab('Fed policy and calendar', 'US data releases come out at 8:30 New York time (17:30 Dubai in winter). This page refreshes at 18:37 Dubai.'));
+    c.appendChild(lab('Fed policy and calendar', 'US data releases come out at 8:30 AM New York time (5:30 PM UAE time in winter). This page refreshes at 6:37 PM UAE.'));
     var ul = el('ul', 'list');
     var add = function (h) { var li = el('li'); li.innerHTML = h; ul.appendChild(li); };
     add('<b>Target range:</b> ' + F.target[0].toFixed(2) + ' to ' + F.target[1].toFixed(2) + '%');
@@ -593,7 +593,7 @@
   }
   function aheadCard(M) {
     var c = el('div', 'card');
-    c.appendChild(lab('Next 14 days', 'US releases come out at 8:30 New York time (17:30 Dubai in winter). Expected: the Cleveland Fed nowcast for CPI and PCE (month over month). Fed meetings end with a statement at 14:00 New York time.'));
+    c.appendChild(lab('Next 14 days', 'US releases come out at 8:30 AM New York time (5:30 PM UAE time in winter). Expected: the Cleveland Fed nowcast for CPI and PCE (month over month). Fed meetings end with a statement at 2 PM New York time.'));
     var t0 = todayLocal(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), ev = [];
     var nc = {}; ((M.nowcast || {}).measures || []).forEach(function (m) { nc[m.key] = m; });
     var exp = function (a, b) { var x = nc[a] && nc[a].next, y = nc[b] && nc[b].next; return x ? 'Expected ' + p2(x.nowcast_m) + (y ? ', core ' + p2(y.nowcast_m) : '') + ' m/m (' + mon(x.month).split(' ')[0] + ' data)' : ''; };
@@ -610,7 +610,7 @@
     if (!ev.length) ul.appendChild(el('li', 'cap', 'No scheduled releases we track in the next 14 days.'));
     ev.forEach(function (e) {
       var li = el('li'); var dd = new Date(e.d + 'T12:00:00Z');
-      li.appendChild(el('span', 'ad', e.d === t0 ? 'Today' : dd.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC'})));
+      li.appendChild(el('span', 'ad', e.d === t0 ? 'Today' : dd.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'})));
       var b = el('span', 'an'); b.appendChild(el('b', null, e.name)); if (e.note) b.appendChild(el('div', 'cap', e.note)); li.appendChild(b); ul.appendChild(li);
     });
     c.appendChild(ul);
@@ -703,7 +703,7 @@
     }
     var t0 = todayLocal(), today = ((M.calendar || {}).releases || []).filter(function (r) { return r.next === t0; }).map(function (r) { return r.name; });
     ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date === t0) today.push('Fed decision'); });
-    if (today.length) add('Out today', '<span class="nn" data-tip="US releases come out at 8:30 New York time, 17:30 Dubai in winter." tabindex="0">' + today.join(' · ') + '</span>');
+    if (today.length) add('Out today', '<span class="nn" data-tip="US releases come out at 8:30 AM New York time, 5:30 PM UAE time in winter." tabindex="0">' + today.join(' · ') + '</span>');
     var odd = ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; });
     if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn" tabindex="0" data-tip="Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months</span></span>'; }).join(''));
     if (ch.since && ch.items.length) add('Changes this week', ch.items.map(function (x) { return '<span class="nn">' + x.what + ': ' + x.from + ' → <b>' + x.to + '</b></span>'; }).join(''));
@@ -766,8 +766,8 @@
     $('headline').textContent = L.headline || ''; gloss($('headline'));
     var t = new Date(M.generated_at), cnt = function (f) { return M.indicators.filter(f).length; };
     var fails = cnt(function (i) { return i.status === 'carried' || i.status === 'failed'; }), old = cnt(function (i) { return i.status === 'stale'; }), flg = cnt(function (i) { return i.checks && i.checks.length; });
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
-    if ($('fstatus')) $('fstatus').textContent = 'Updated at 06:37 and 18:37 Dubai time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' UAE';
+    if ($('fstatus')) $('fstatus').textContent = 'Updated at 6:37 AM and 6:37 PM UAE time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
 
     if (document.body.dataset.page === 'today') {
       fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
@@ -838,7 +838,7 @@
     Mt.appendChild(el('h2', 'ptitle', 'How the data is checked'));
     var qc = el('div', 'card'); var qd = el('dl', 'rules'); qc.appendChild(qd); Mt.appendChild(qc);
     var q = function (k, v) { qd.appendChild(el('dt', null, k)); qd.appendChild(el('dd', null, v)); };
-    q('When', 'Every indicator is fetched again twice a day, at 06:37 and 18:37 Dubai time, straight from the publisher (FRED, the Fed, the Treasury, the Cleveland Fed and others listed on each card). Releases come out monthly, weekly or daily, so a value only changes when its publisher posts a new one.');
+    q('When', 'Every indicator is fetched again twice a day, at 6:37 AM and 6:37 PM UAE time, straight from the publisher (FRED, the Fed, the Treasury, the Cleveland Fed and others listed on each card). Releases come out monthly, weekly or daily, so a value only changes when its publisher posts a new one.');
     q('Freshness', 'Each reading is marked "older than usual" when its latest date is further back than its schedule allows: 10 days for daily data, 16 for weekly, 75 for monthly and 200 for quarterly, plus the normal publishing lag.');
     q('Failures', 'If a source fails, the last good value is kept and marked "carried". Nothing is ever estimated or filled in.');
     q('Sudden jumps', 'Each new value is compared with the series\' own history. A change more than 1.5 times the largest change in its history, or a value far outside its historical range, is flagged on the card and kept out of the biggest moves until it is checked.');

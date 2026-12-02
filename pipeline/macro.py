@@ -215,7 +215,7 @@ T_REPR = "A government this deep in debt has every reason to keep borrowing cost
 T_UNIT = "A gain in dollars isn't always a gain in wealth."
 T_CB = "The banks that print money are buying gold."
 T_SYS = "Own across systems: what one country takes, another protects."
-T_SHOCK = "Use commodities, trend-following and inflation-linked bonds for inflation shocks."
+T_SHOCK = "In an inflation crisis, stocks and bonds can fall together. Against inflation, own assets whose income rises with prices."
 
 # Inflation
 ind("inflation", "A", "cpi_long", "CPI inflation since 1914", "Yearly change in consumer prices since 1914. The long chart shades each month by its inflation band, so you can see whether we live in a 1970s or a 2010s world.",
@@ -364,7 +364,7 @@ ind("scarce", "B", "cb_gold", "Central bank gold buying", "Tonnes bought by cent
     "https://www.gold.org/goldhub/research/gold-demand-trends", "t", "q", lambda: X.cb_gold(), dec=0, better="high")
 ind("scarce", "B", "commod", "Broad commodities", "Commodity index fund (DBC): energy, metals and crops. Yearly change.", T_SHOCK, "Twelve Data (DBC)", "https://twelvedata.com", "%", "d",
     lambda: yoy(X.px("dbc")), dec=1)
-ind("scarce", "B", "oil", "Oil (WTI)", "Dollars per barrel.", T_SHOCK, "EIA via FRED (DCOILWTICO)", FREDURL + "DCOILWTICO", "$", "d", lambda: fred("DCOILWTICO", "2000-01-01"), dec=1)
+ind("scarce", "B", "oil", "Oil (WTI)", "Dollars per barrel.", T_SHOCK, "EIA via FRED (DCOILWTICO); latest days from Twelve Data (WTI/USD)", FREDURL + "DCOILWTICO", "$", "d", lambda: X.oil(fred), dec=1)
 ind("scarce", "B", "copper", "Copper", "Dollars per tonne, monthly.", T_SHOCK, "IMF via FRED (PCOPPUSDM)", FREDURL + "PCOPPUSDM", "$", "m", lambda: fred("PCOPPUSDM", "1990-01-01"), dec=0)
 ind("scarce", "C", "mortgage", "30-year mortgage rate", "What it costs to borrow against a home.", T_MONEY, "Freddie Mac via FRED (MORTGAGE30US)", FREDURL + "MORTGAGE30US", "%", "w",
     lambda: fred("MORTGAGE30US", "1990-01-01"), dec=2)

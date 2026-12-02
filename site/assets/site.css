@@ -273,7 +273,7 @@ details.note summary { cursor: pointer; color: var(--brand); }
    DataChart style to every Signals page. Values come from the tokens at the top of this file.
    =================================================================================================== */
 html { background: var(--web-canvas); }
-body { background: linear-gradient(180deg, var(--web-canvas-top) 0, var(--web-canvas) 640px, var(--web-canvas-bottom) 100%); color: var(--text-primary); font: 400 14px/1.45 var(--font-interface); font-variant-numeric: tabular-nums lining-nums; }
+body { background: var(--web-canvas-bottom) linear-gradient(180deg, var(--web-canvas-top) 0, var(--web-canvas) 640px, var(--web-canvas-bottom) 100%) no-repeat; color: var(--text-primary); font: 400 14px/1.45 var(--font-interface); font-variant-numeric: tabular-nums lining-nums; }
 :focus-visible { outline: 2px solid var(--brand-400); outline-offset: 2px; }
 a { color: var(--brand-700); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 .wrap { width: min(calc(100% - 2 * var(--gutter)), var(--content-max)); max-width: none; padding: 0 0 var(--space-16); }

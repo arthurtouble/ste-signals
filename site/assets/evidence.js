@@ -28,7 +28,7 @@
     box.appendChild(svg);
     var px = function (v) { return v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2); };
     if (window.STEScrub) STEScrub(svg, W, H, pts.length, function (k) {
-      var p = pts[k], d = new Date(p[0] + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+      var p = pts[k], d = new Date(p[0] + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
       return {x: x(p[0]), dots: [[y(p[2]), 'var(--chart-1)'], [p.length > 3 ? y(p[3]) : null, 'var(--chart-2)'], [yp(p[1]), 'var(--chart-8)']],
         text: d + ': bottom ' + P(p[2]) + (p.length > 3 ? ' · top ' + P(p[3]) : '') + ' · price ' + px(p[1])};
     });
@@ -72,7 +72,7 @@
   });
 
   fetch('data/datastatus.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (j) {
-    document.getElementById('fresh').textContent = 'Updated ' + new Date(j.generated_at).toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'});
+    document.getElementById('fresh').textContent = 'Updated ' + new Date(j.generated_at).toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' UAE';
     var n = j.notes || {}; var parts = [];
     if (n.carried && n.carried.length) parts.push('Carried forward: ' + n.carried.join(', '));
     if (n.failed && n.failed.length) parts.push('Failed checks: ' + n.failed.join(', '));

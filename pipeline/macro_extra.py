@@ -61,7 +61,7 @@ def r2(x, n=2):
 
 # ---------------------------------------------------------------- prices
 TD = {"gold": "XAU/USD", "btc": "BTC/USD", "dbc": "DBC", "acwi": "ACWI", "tlt": "TLT", "tip": "TIP", "ief": "IEF",
-      "eur": "EUR/USD", "chf": "USD/CHF", "sgd": "USD/SGD", "jpy": "USD/JPY", "cny": "USD/CNY", "gbp": "GBP/USD"}
+      "eur": "EUR/USD", "chf": "USD/CHF", "sgd": "USD/SGD", "jpy": "USD/JPY", "cny": "USD/CNY", "gbp": "GBP/USD", "wti": "WTI/USD"}
 
 
 def px(key):
@@ -88,6 +88,18 @@ def px(key):
 def ratio(a, b):
     A, B = px(a), px(b)
     return [(d, v / r[1]) for d, v in A if (r := at_or_before(B, d, 5)) and D(d) >= D(B[0][0])]
+
+
+def oil(fred):
+    """WTI in dollars a barrel: EIA's daily spot price via FRED for the history (it posts about a week late),
+    then Twelve Data's WTI spot closes for the days since. If Twelve Data fails, FRED alone."""
+    rows = fred("DCOILWTICO", "2000-01-01")
+    try:
+        last = rows[-1][0] if rows else ""
+        rows = rows + [(d, v) for d, v in px("wti") if d > last]
+    except Exception:  # noqa: BLE001
+        pass
+    return rows
 
 
 def homes_gold(fred):
@@ -1120,13 +1132,13 @@ def quick_look(by, sp, RULES):
         lm = fed.get("last_move")
         s = f"The Fed's target range is {t[0]:.2f} to {t[1]:.2f}%"
         if lm:
-            s += f"; its last move was a {'cut' if lm['chg'] < 0 else 'hike'} of {abs(lm['chg']) * 100:.0f} basis points on {D(lm['date']).strftime('%-d %b %Y')}"
+            s += f"; its last move was a {'cut' if lm['chg'] < 0 else 'hike'} of {abs(lm['chg']) * 100:.0f} basis points on {D(lm['date']).strftime('%b %-d, %Y')}"
         ins.append(s + ".")
     try:
         m = fed["sep"]["medians"]["Federal funds rate"]["now"]
         yrs = fed["sep"]["years"]
         mp = by.get("mkt_path", {}).get("value")
-        s = f"Fed officials' median expects {m[0]}% at the end of {yrs[0]} and {m[1]}% at the end of {yrs[1]} (projections of {D(fed['sep']['date']).strftime('%-d %b %Y')})"
+        s = f"Fed officials' median expects {m[0]}% at the end of {yrs[0]} and {m[1]}% at the end of {yrs[1]} (projections of {D(fed['sep']['date']).strftime('%b %-d, %Y')})"
         if mp is not None:
             s += f". The 2-year Treasury yield is {abs(mp):.2f} points {'above' if mp >= 0 else 'below'} fed funds, so markets lean toward {'hikes' if mp > 0.15 else 'cuts' if mp < -0.15 else 'little change'}"
         ins.append(s + ".")
@@ -1149,7 +1161,7 @@ def quick_look(by, sp, RULES):
     if ir is not None:
         ins.append(f"Interest takes {fmt(ir, 0)} of federal tax receipts" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
     if spx:
-        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%-d %b %Y')}). STE's playbook starts adding to stocks at a 10% fall.")
+        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%b %-d, %Y')}). STE's playbook starts adding to stocks at a 10% fall.")
     sg = by.get("spx_gold") or {}
     if sg.get("value") is not None and sg.get("year_ago"):
         ch = 100 * (sg["value"] / sg["year_ago"] - 1)

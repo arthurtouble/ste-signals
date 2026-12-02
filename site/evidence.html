@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Evidence and data">
 <meta name="twitter:description" content="How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.">
 <meta name="twitter:image" content="https://ste.fund/foundations/og/signals.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ste.fund/#organization", "name": "STE Investments", "alternateName": "STE", "url": "https://ste.fund/", "logo": {"@type": "ImageObject", "url": "https://ste.fund/icon-512.png", "width": 512, "height": 512}, "email": "hi@ste.fund", "foundingDate": "2013", "address": {"@type": "PostalAddress", "addressLocality": "Dubai", "addressCountry": "AE"}}, {"@type": "WebSite", "@id": "https://ste.fund/#website", "url": "https://ste.fund/", "name": "STE Investments", "alternateName": "STE", "publisher": {"@id": "https://ste.fund/#organization"}, "inLanguage": "en"}, {"@type": "WebPage", "@id": "https://ste.fund/signals/evidence#page", "url": "https://ste.fund/signals/evidence", "name": "Evidence and data · STE Signals", "description": "How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.", "inLanguage": "en", "isPartOf": {"@id": "https://ste.fund/#website"}, "about": "Macro regime, market signals and the odds of market tops and bottoms", "publisher": {"@id": "https://ste.fund/#organization"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "STE", "item": "https://ste.fund/"}, {"@type": "ListItem", "position": 2, "name": "Signals", "item": "https://ste.fund/signals/"}, {"@type": "ListItem", "position": 3, "name": "Evidence and data", "item": "https://ste.fund/signals/evidence"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ste.fund/#organization", "name": "STE Investments", "alternateName": "STE", "url": "https://ste.fund/", "logo": {"@type": "ImageObject", "url": "https://ste.fund/icon-512.png", "width": 512, "height": 512}, "email": "hi@ste.fund", "foundingDate": "2013", "address": {"@type": "PostalAddress", "addressCountry": "AE"}}, {"@type": "WebSite", "@id": "https://ste.fund/#website", "url": "https://ste.fund/", "name": "STE Investments", "alternateName": "STE", "publisher": {"@id": "https://ste.fund/#organization"}, "inLanguage": "en"}, {"@type": "WebPage", "@id": "https://ste.fund/signals/evidence#page", "url": "https://ste.fund/signals/evidence", "name": "Evidence and data · STE Signals", "description": "How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.", "inLanguage": "en", "isPartOf": {"@id": "https://ste.fund/#website"}, "about": "Macro regime, market signals and the odds of market tops and bottoms", "publisher": {"@id": "https://ste.fund/#organization"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "STE", "item": "https://ste.fund/"}, {"@type": "ListItem", "position": 2, "name": "Signals", "item": "https://ste.fund/signals/"}, {"@type": "ListItem", "position": 3, "name": "Evidence and data", "item": "https://ste.fund/signals/evidence"}]}]}</script>
 <link rel="icon" href="https://ste.fund/favicon.ico" sizes="32x32">
 <link rel="icon" href="https://ste.fund/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="https://ste.fund/apple-touch-icon.png">
@@ -47,7 +47,7 @@
 
   <h2>Every signal tested</h2>
   <div class="chips" id="pick"><button type="button" data-g="live" class="on">Live signals</button><button type="button" data-g="all">All tests</button></div>
-  <div class="card tw"><table><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
+  <div class="card tw" tabindex="0" role="region" aria-label="Tested signals"><table><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
   <details><summary>How signals are tested and graded</summary>
     <p>Every rule is written down before it is tested, then tested once. Each run of weeks with a signal on is one episode. What followed is compared with all weeks using an exact circular-shift test (the on/off pattern moved to every other point in history) and a t-test with one vote per episode. Bitcoin is judged against each halving cycle's own average.</p>
     <p>Edge: survives correction for all 270 tests run (false-discovery rate 10% or less) and episode t of 3 or more. Weak: right sign in both halves of history but misses a bar. Watch: weak after the correction, not counted. Insufficient: too few episodes. No edge: failed.</p>
@@ -56,15 +56,15 @@
 
   <h2>Data status</h2>
   <p class="cap" id="notes"></p>
-  <div class="card tw"><table><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
-  <div class="card tw" style="margin-top:12px"><table><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
+  <div class="card tw" tabindex="0" role="region" aria-label="Data inputs"><table><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
+  <div class="card tw" style="margin-top:12px" tabindex="0" role="region" aria-label="Update steps"><table><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
 
   <footer>
-    <span id="fstatus">Updated at 06:37 and 18:37 Dubai time.</span> <a href="macro#method">Data checks</a><br>
+    <span id="fstatus">Updated at 6:37 AM and 6:37 PM UAE time.</span> <a href="macro#method">Data checks</a><br>
     Sources: FRED, CFTC, Coin Metrics, Checkonchain, Twelve Data, FMP and Yahoo Finance. Odds are past frequencies, not forecasts. For information only, not investment advice.
   </footer>
 </main>
-<ste-footer><p class="ste-fallback">© STE · Dubai, UAE</p></ste-footer>
+<ste-footer><p class="ste-fallback">© STE · UAE</p></ste-footer>
 <script src="assets/scrub.js"></script>
 <script src="assets/evidence.js"></script>
 </body>

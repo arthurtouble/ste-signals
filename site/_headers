@@ -1,0 +1,5 @@
+# The ste.fund home page (and its branch previews) reads these.
+/data/latest_change.json
+  Access-Control-Allow-Origin: *
+/data/today.md
+  Access-Control-Allow-Origin: *

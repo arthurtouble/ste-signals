@@ -27,7 +27,7 @@
     var c = el('div', 'card');
     var h = el('div', 'ac-h'); var n = el('div'); n.appendChild(el('span', 'ac-n', a.name)); if (a.sub) n.appendChild(el('span', 'cap', '  ' + a.sub)); h.appendChild(n);
     var meta = el('div', 'cap');
-    var q = a.quote, day = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}) : ''; };
+    var q = a.quote, day = function (d) { return d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'}) : ''; };
     if (q) {
       meta.appendChild(document.createTextNode(fmtPrice({key: a.key, price: q.price}) + ' '));
       var ch = el('span', null, (q.chg_pct >= 0 ? '▲ ' : '▼ ') + Math.abs(q.chg_pct).toFixed(2) + '% on day'); ch.style.color = q.chg_pct >= 0 ? 'var(--ok)' : 'var(--bad)'; meta.appendChild(ch);
@@ -59,7 +59,7 @@
   fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
     var t = new Date(L.generated_at);
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'}) ;
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' UAE' ;
     var fs = document.getElementById('fstatus'); if (fs && (L.data_notes.carried.length || L.data_notes.failed.length)) fs.textContent += ' Some inputs are carried forward today.';
     var A = L.assets;
     var elev = A.filter(function (a) { return a.bottom && a.bottom.est - a.bottom.base >= 0.095; });
