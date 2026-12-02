@@ -1,4 +1,4 @@
-<!-- Source: https://ste.fund/signals/ · STE Signals, data as of 2026-12-02, updated twice a day by STE Investments, Dubai. Descriptive readings, not investment advice. -->
+<!-- Source: https://ste.fund/signals/ · STE Signals, data as of 2026-12-02, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
 
 # STE Signals: today
 

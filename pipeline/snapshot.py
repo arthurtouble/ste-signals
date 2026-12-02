@@ -114,7 +114,7 @@ def main():
     latest, macro = load("latest.json"), load("macro.json")
     look = macro.get("look") or {}
     when = latest.get("data_date") or (latest.get("generated_at") or "")[:10]
-    out = [f"<!-- Source: {URL} · STE Signals, data as of {when}, updated twice a day by STE Investments, Dubai. "
+    out = [f"<!-- Source: {URL} · STE Signals, data as of {when}, updated twice a day by STE Investments, UAE. "
            "Descriptive readings, not investment advice. -->", "", "# STE Signals: today", "", f"Data as of {when}.", ""]
     if look.get("headline"):
         out += ["## The macro regime", "", look["headline"], ""]
