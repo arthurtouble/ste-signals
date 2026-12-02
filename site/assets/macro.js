@@ -766,7 +766,7 @@
     $('headline').textContent = L.headline || ''; gloss($('headline'));
     var t = new Date(M.generated_at), cnt = function (f) { return M.indicators.filter(f).length; };
     var fails = cnt(function (i) { return i.status === 'carried' || i.status === 'failed'; }), old = cnt(function (i) { return i.status === 'stale'; }), flg = cnt(function (i) { return i.checks && i.checks.length; });
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' Dubai';
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' UAE';
     if ($('fstatus')) $('fstatus').textContent = 'Updated at 6:37 AM and 6:37 PM UAE time. ' + (M.indicators.length - fails - old - flg) + ' of ' + M.indicators.length + ' indicators pass' + (fails ? ', ' + fails + ' carried forward' : '') + (old ? ', ' + old + ' older than usual' : '') + (flg ? ', ' + flg + ' flagged' : '') + '.';
 
     if (document.body.dataset.page === 'today') {
