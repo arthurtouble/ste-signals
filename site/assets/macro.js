@@ -74,7 +74,7 @@
     ['ECY', /\b[Ee]xcess CAPE yield\b/, 'The earnings yield on CAPE (1 divided by CAPE) minus the real 10-year yield: how much more stocks earn than inflation-protected bonds.'],
     ['CAPE', /\bCAPE\b/, 'Shiller\'s cyclically adjusted P/E: the S&P 500 price over its average inflation-adjusted earnings of the past 10 years.'],
     ['bp', /\bbasis points?\b|\b\d+ bp\b/, 'A basis point is one hundredth of a percentage point: 25 bp is 0.25 points.'],
-    ['Dip rule', /\b[Dd]ip rule\b/, 'STE\'s rule of thumb for adding to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high (STE Foundations, part 4).'],
+    ['Dip rule', /\b[Dd]ip rule\b/, 'STE\'s rule of thumb for adding to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high (STE\'s philosophy).'],
     ['40w', /\b40-week average\b/, 'The average of the last 40 weekly closes, a common trend line. Above it means an uptrend.'],
     ['Stablecoin', /\b[Ss]tablecoins?\b/, 'Crypto tokens pegged to the dollar, mostly backed by T-bills, which makes their issuers big buyers of short-term US debt.'],
     ['NFCI', /\bFinancial conditions\b/, 'Chicago Fed index of credit, risk and leverage. Zero is average; above zero is tighter than usual.'],
@@ -189,7 +189,7 @@
   var INF = {cpi: 1, core_pce: 1, core_pce_3m: 1, pce: 1, core_cpi: 1, median_cpi: 1, trim_pce: 1, sticky: 1, shelter: 1, supercore: 1, be5: 1, fwd5y5: 1, mich: 1, expinf1: 1, expinf10: 1};
   var STATUS = {ok: '', stale: 'older than usual', carried: 'source failed, last value carried', failed: 'no data yet'};
   var CHECKMSG = 'flagged by our data check, being verified';
-  var PRI = {A: 'Priority A: central to the STE Foundations thesis.', B: 'Priority B: useful context for the thesis.', C: 'Priority C: background, checked less often.'};
+  var PRI = {A: 'Priority A: central to the STE thesis.', B: 'Priority B: useful context for the thesis.', C: 'Priority C: background, checked less often.'};
   var HIDE = {cpi_long: 1};
   var NOMOVE = {gold_real: 1}; // same number as the gold price // drawn as the long regime chart instead of a card
 
@@ -504,7 +504,7 @@
 
   function ladderCard(L, look) {
     var c = el('div', 'card wide');
-    c.appendChild(lab('Falls from the high, with STE\'s buying steps', 'STE Foundations (part 4) describes how we add to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high. The bar runs from 0 to 50% below the high; the marks are the four steps.'));
+    c.appendChild(lab('Falls from the high, with STE\'s buying steps', 'STE\'s philosophy describes how we add to stocks in a fall: in four equal steps, at falls of 10, 20, 30 and 40% from the high. The bar runs from 0 to 50% below the high; the marks are the four steps.'));
     (L.rows || []).forEach(function (r) {
       var row = el('div', 'lrow');
       row.appendChild(el('div', 'nm', r.name + ': ' + num(Math.abs(r.dd), 1) + '% below its high of ' + num(r.high, r.high > 1000 ? 0 : 2) + ' (' + day(r.high_date) + ')' + (r.deploy ? ' · ' + (r.deploy / 25) + ' of 4 steps reached' : '')));
@@ -825,12 +825,12 @@
     // Method
     var Mt = addTab('method', 'Method');
     Mt.appendChild(el('h2', 'ptitle', 'How the labels are set'));
-    var mc = el('div', 'card'); mc.appendChild(el('p', 'cap', 'These rules were written before the page was built and are applied mechanically. They describe the current regime; they are not tested signals and do not change the odds. Each card has a priority: A is central to the STE Foundations thesis, B is useful context, C is background.'));
+    var mc = el('div', 'card'); mc.appendChild(el('p', 'cap', 'These rules were written before the page was built and are applied mechanically. They describe the current regime; they are not tested signals and do not change the odds. Each card has a priority: A is central to the STE thesis, B is useful context, C is background.'));
     var dl = el('dl', 'rules'); mc.appendChild(dl); Mt.appendChild(mc);
     var R = M.rules, add = function (k, v) { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); };
     add('Regime', R.state); add('Inflation level', R.inflation_bands.map(function (b) { return b[2] + ': ' + (b[0] == null ? 'under ' + b[1] : b[1] == null ? b[0] + ' or more' : b[0] + ' to ' + b[1]) + '%'; }).join(' · ') + ' (core PCE, 12 months). Charts of inflation rates are shaded with the same bands.');
     add('Inflation direction', R.inflation_direction); add('Policy stance', R.policy_stance); add('Growth', R.growth); add('Financial stress', R.stress);
-    add('Sell-off type', R.selloff); add('Buying steps', 'STE adds to stocks in four equal steps, at falls of ' + R.ladder.map(function (x) { return x[0] + '%'; }).join(', ') + ' from the high (STE Foundations, part 4).'); add('Taylor rule', R.taylor);
+    add('Sell-off type', R.selloff); add('Buying steps', 'STE adds to stocks in four equal steps, at falls of ' + R.ladder.map(function (x) { return x[0] + '%'; }).join(', ') + ' from the high (STE\'s philosophy).'); add('Taylor rule', R.taylor);
     add('Stocks and bonds', R.stock_bond || '');
     add('Signals on the front page', 'Only signals from the odds engine that passed our tests, with their grade. See the Evidence page.');
     add('Biggest moves', 'On the front page: indicators whose 1-year change, up or down, is bigger than 90% of their own 1-year changes over the period on their chart (shown on each card), largest first.');
