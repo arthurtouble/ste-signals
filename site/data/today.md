@@ -19,7 +19,7 @@ Normal times. Inflation is elevated and rising, the Fed is hiking with policy lo
 - Interest takes 35% of federal tax receipts and is 1.08 times defense spending.
 - The S&P 500 is 5.3% below its high of 7,819 (Oct 6, 2026). STE's playbook starts adding to stocks at a 10% fall.
 - Priced in gold, the S&P 500 is up 27% over 12 months.
-- 2 of 9 asset classes are above their 40-week average: US stocks, Dollar.
+- 3 of 9 asset classes are above their 40-week average: US stocks, Commodities, Dollar.
 - Of 14 major central banks, 6 cut rates over the past year, 5 raised them and 3 held.
 
 ## Market outlook: odds of a bottom or a top
