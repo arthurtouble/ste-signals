@@ -1,6 +1,6 @@
 # STE Signals
 
-> Top & Bottom Signals by STE Investments, a family office in Dubai. Updated twice a day (06:37 and 18:37 Dubai time) from free public data: the macro regime (inflation, the Fed, growth, market stress), tested signals and the odds that Bitcoin, gold, the S&P 500 and four megatrends are near a bottom or a top. Descriptive readings, not investment advice.
+> Top & Bottom Signals by STE Investments, a family office in Dubai. Updated twice a day (6:37 AM and 6:37 PM Dubai time) from free public data: the macro regime (inflation, the Fed, growth, market stress), tested signals and the odds that Bitcoin, gold, the S&P 500 and four megatrends are near a bottom or a top. Descriptive readings, not investment advice.
 
 The pages draw their numbers with JavaScript. Today's readings as plain text: https://ste.fund/signals/data/today.md
 
