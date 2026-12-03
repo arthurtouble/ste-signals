@@ -110,31 +110,8 @@
   function info(text) { var b = el('button', 'i', 'i'); b.type = 'button'; b.dataset.tip = text; b.setAttribute('aria-label', 'More about this'); return b; }
   function lab(title, tip) { var d = el('div', 'lab', title); if (tip) d.appendChild(info(tip)); return d; }
 
-  // tooltip: hover with a mouse, tap or Enter elsewhere
-  var tip = $('tip'), cur = null, pinned = false;
-  function show(t) {
-    cur = t; tip.textContent = t.dataset.tip; tip.hidden = false;
-    tip.style.maxWidth = Math.min(320, innerWidth - 24) + 'px';
-    var r = t.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
-    var left = Math.max(12, Math.min(innerWidth - tw - 12, r.left + r.width / 2 - tw / 2)), top = r.bottom + 8;
-    if (top + th > innerHeight - 8 && r.top - th - 8 > 0) top = r.top - th - 8;
-    tip.style.left = (left + scrollX) + 'px'; tip.style.top = (top + scrollY) + 'px';
-  }
-  function hide() { tip.hidden = true; cur = null; pinned = false; }
-  document.addEventListener('pointerover', function (e) { if (e.pointerType !== 'mouse' || pinned) return; var t = e.target.closest('[data-tip]'); if (t) show(t); });
-  document.addEventListener('pointerout', function (e) { if (e.pointerType !== 'mouse' || pinned) return; var t = e.target.closest('[data-tip]'); if (t && !t.contains(e.relatedTarget)) hide(); });
-  document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tip]');
-    if (t) { e.preventDefault(); e.stopPropagation(); if (cur === t && pinned) hide(); else { show(t); pinned = true; } return; }
-    if (!e.target.closest('#tip')) hide();
-  }, true);
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') hide();
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('g')) { e.preventDefault(); show(e.target); pinned = true; }
-  });
-  document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('[data-tip]'); if (t && !pinned) show(t); });
-  document.addEventListener('focusout', function () { if (!pinned) hide(); });
-  addEventListener('resize', hide);
+  // tooltips live in tips.js (shared by Today, Macro and Outlook)
+  function hide() { if (window.steTips) window.steTips.hide(); }
 
   // ---------- inflation bands (the same rule as the regime label)
   var BANDS = [[null, 2, 'Below target'], [2, 3, 'Near target'], [3, 5, 'Elevated'], [5, null, 'High']];
@@ -200,6 +177,11 @@
     if (withPri) { var p = el('span', 'pri ' + i.pri, i.pri); p.dataset.tip = PRI[i.pri]; p.tabIndex = 0; top.appendChild(p); }
     return top;
   }
+  // "BLS via FRED (CPIAUCSL)" shows as "BLS via FRED"; the series codes stay in the link's title.
+  function srcLabel(t) {
+    t = String(t || '').split(';')[0].replace(/\s*\([^)]*\)/g, '').trim();
+    return /^Calculated/.test(t) ? 'Calculated from FRED' : t;
+  }
   function indCard(i) {
     var c = el('div', 'card ind'); c.id = 'i-' + i.id;
     c.appendChild(nameRow(i, true));
@@ -207,7 +189,7 @@
     if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
     var m = el('div', 'meta');
     m.appendChild(document.createTextNode((i.date ? period(i.date, i.freq) + ' · ' : '')));
-    var a2 = el('a', null, i.src); a2.href = i.url; a2.target = '_blank'; a2.rel = 'noopener'; m.appendChild(a2);
+    var a2 = el('a', null, srcLabel(i.src)); if (a2.textContent !== i.src) a2.title = i.src; a2.href = i.url; a2.target = '_blank'; a2.rel = 'noopener'; m.appendChild(a2);
     if (i.filled && i.filled.length) { m.appendChild(document.createTextNode(' · ')); var f = el('span', 'g', 'base month filled'); f.tabIndex = 0; f.dataset.tip = 'No data was published for ' + i.filled.map(function (x) { return period(x + '-01', 'm'); }).join(', ') + ' (US government shutdown). It is filled with the geometric mean of the months either side, the same rule the odds pipeline uses.'; m.appendChild(f); }
     if (i.status && i.status !== 'ok') { m.appendChild(document.createTextNode(' · ')); m.appendChild(el('span', 'st-' + i.status, STATUS[i.status])); }
     if (i.checks && i.checks.length) { m.appendChild(document.createTextNode(' · ')); var fl = el('span', 'st-stale', CHECKMSG); fl.dataset.tip = i.checks.join('. '); fl.tabIndex = 0; m.appendChild(fl); }
@@ -359,7 +341,7 @@
     var lg = el('div', 'legend');
     lg.innerHTML = '<span><i style="background:var(--chart-1);height:9px;width:9px;border-radius:50%"></i>One official</span><span><i style="background:var(--chart-baseline)"></i>Median, ' + day(S.date) + '</span>' + (P ? '<span><i style="background:var(--chart-4)"></i>Median, ' + day(P.date) + '</span>' : '') + '<span><a href="' + S.url + '" target="_blank" rel="noopener">Fed projection tables</a></span>';
     box.insertBefore(lg, svg);
-    var tw = el('div', 'tw'); var t = el('table'); var th = '<thead><tr><th>Median (previous)</th>' + years.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var tw = el('div', 'tw'); var t = el('table', 'ste-table'); var th = '<thead><tr><th>Median (previous)</th>' + years.map(function (y) { return '<th>' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
     ['Federal funds rate', 'Core PCE inflation', 'PCE inflation', 'Unemployment rate', 'Change in real GDP'].forEach(function (k) {
       var r = S.medians[k]; if (!r) return;
       th += '<tr><td>' + k + '</td>' + years.map(function (y, j) {
@@ -376,7 +358,7 @@
     var c = el('div', 'card');
     c.appendChild(lab('Market path from Treasury yields', 'Yields above the midpoint of the Fed\'s range (' + (F.mid != null ? F.mid.toFixed(3) + '%' : 'n/a') + ') mean markets price higher rates over that horizon; below it, cuts. Bills also carry a small term premium. CME FedWatch blocks automated access, so meeting-by-meeting odds are not shown.'));
     var Y = F.yields || {}, keys = Object.keys(Y);
-    var t = el('table'), h = '<thead><tr><th>Maturity</th><th>Yield</th><th>vs today\'s rate</th></tr></thead><tbody>';
+    var t = el('table', 'ste-table'), h = '<thead><tr><th>Maturity</th><th>Yield</th><th>vs today\'s rate</th></tr></thead><tbody>';
     keys.forEach(function (k) { var d = Y[k].value - F.mid; h += '<tr><td>' + k + '</td><td>' + Y[k].value.toFixed(2) + '%</td><td class="' + (d > 0.05 ? 'up' : d < -0.05 ? 'dn' : '') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '</td></tr>'; });
     t.innerHTML = h + '</tbody>'; c.appendChild(t);
     return c;
@@ -443,11 +425,11 @@
   function nextCard(N, wide) {
     var c = el('div', 'card' + (wide ? ' wide' : ''));
     c.appendChild(lab('Next inflation releases: what the nowcast expects', 'The Cleveland Fed\'s nowcast estimates each CPI and PCE reading before it is published, from daily oil and gasoline prices and the latest monthly data. It is updated every working day' + (N.updated ? ' (last ' + day(N.updated) + ')' : '') + '. Economists\' consensus forecasts are not available free, so the nowcast stands in for "what people expect". Last print: the most recent published reading for that measure. Official releases round to one decimal.'));
-    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
     var h = '<thead><tr><th>Measure</th><th class="desk">Month</th><th class="desk">Release</th><th class="r">Expected<br>m/m</th><th class="r">Expected<br>y/y</th><th class="r">Last<br>m/m</th><th class="r desk">Last<br>y/y</th></tr></thead><tbody>';
     N.measures.forEach(function (m) {
       var n = m.next, last = m.history[m.history.length - 1] || {};
-      h += '<tr><td><b>' + m.name + '</b><div class="cap mob">' + (n ? mon(n.month).split(' ')[0] + ' data, ' + (n.release === todayLocal() ? 'out today' : n.release ? 'out ' + day(n.release).replace(/ 20\d\d$/, '') : 'date not posted') : '') + '</div></td><td class="desk">' + (n ? mon(n.month) : '') + '</td><td class="desk">' + (n ? relDay(n.release) : 'n/a') + '</td><td class="num">' + (n ? p2(n.nowcast_m) : '') + '</td><td class="num">' + (n ? p2(n.nowcast_y) : '') + '</td><td class="num">' + p2(last.actual_m) + (last.month ? ' <span class="cap desk">' + mon(last.month).split(' ')[0] + '</span>' : '') + '</td><td class="num desk">' + p2(last.actual_y) + '</td></tr>';
+      h += '<tr><td><b>' + m.name + '</b><div class="cap mob">' + (n ? mon(n.month).split(' ')[0] + ' data, ' + (n.release === todayLocal() ? 'out today' : n.release ? 'out ' + day(n.release).replace(/,? 20\d\d$/, '') : 'date not posted') : '') + '</div></td><td class="desk">' + (n ? mon(n.month) : '') + '</td><td class="desk">' + (n ? relDay(n.release) : 'n/a') + '</td><td class="num">' + (n ? p2(n.nowcast_m) : '') + '</td><td class="num">' + (n ? p2(n.nowcast_y) : '') + '</td><td class="num">' + p2(last.actual_m) + (last.month ? ' <span class="cap desk">' + mon(last.month).split(' ')[0] + '</span>' : '') + '</td><td class="num desk">' + p2(last.actual_y) + '</td></tr>';
     });
     t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
     var a = el('a', 'meta', 'Cleveland Fed inflation nowcasting'); a.href = NCURL; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
@@ -456,17 +438,9 @@
   function recordCard(N) {
     var c = el('div', 'card wide');
     c.appendChild(lab('Inflation prints vs the nowcast', 'Expected: the Cleveland Fed nowcast on the day before the release. Actual: the reading as first published. Surprise: actual minus expected, in percentage points. We call a print hotter or cooler than expected when the surprise is bigger than the nowcast\'s average miss for that measure over the last 2 years; otherwise it is in line. Hotter is shown in red.'));
-    var chips = el('div', 'chips sm'), body = el('div'), read = el('div', 'read');
-    c.appendChild(read); c.appendChild(chips); c.appendChild(body);
+    var chips = el('div', 'chips sm'), body = el('div');
+    c.appendChild(chips); c.appendChild(body);
     var by = {}; N.measures.forEach(function (m) { by[m.key] = m; });
-    // one-line read of the latest CPI and PCE releases (month-over-month, the number markets react to)
-    var lines = [];
-    [['cpi', 'core_cpi', 'CPI'], ['pce', 'core_pce', 'PCE']].forEach(function (g) {
-      var hm = by[g[0]], cm = by[g[1]]; if (!hm || !cm || !hm.history.length || !cm.history.length) return;
-      var H = hm.history[hm.history.length - 1], C = cm.history[cm.history.length - 1], s = surp(C, 'm', typical(cm, 'm'));
-      lines.push(mon(H.month).split(' ')[0] + ' ' + g[2] + ' (' + day(H.released) + '): ' + p2(H.actual_m) + ' vs ' + p2(H.nowcast_m) + ' expected; core ' + p2(C.actual_m) + ' vs ' + p2(C.nowcast_m) + (s.word ? ', ' + (s.word === 'in line' ? 'in line' : s.word + ' than expected') : '') + '.');
-    });
-    read.textContent = lines.join(' ');
     function draw(u) {
       [].forEach.call(chips.children, function (b) { b.classList.toggle('on', b.dataset.k === u); });
       body.innerHTML = '';
@@ -475,7 +449,7 @@
         var m = by[k]; if (!m) return;
         var typ = typical(m, u), box = el('div');
         box.appendChild(el('div', 'sub', m.name));
-        var tw = el('div', 'tw'), t = el('table', 'nc');
+        var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
         var h = '<thead><tr><th>Month</th><th class="r">Expected</th><th class="r">Actual</th><th class="r">Surprise</th></tr></thead><tbody>';
         m.history.slice(-6).reverse().forEach(function (x) {
           h += '<tr><td>' + mon(x.month) + '</td><td class="num">' + p2(x['nowcast_' + u]) + '</td><td class="num"><b>' + p2(x['actual_' + u]) + '</b></td><td class="num">' + surp(x, u, typ).html + '</td></tr>';
@@ -494,7 +468,7 @@
   function tableCard(title, head, rows, note, wide) {
     var c = el('div', 'card' + (wide ? ' wide' : ''));
     c.appendChild(lab(title, note));
-    var tw = el('div', 'tw'), t = el('table');
+    var tw = el('div', 'tw'), t = el('table', 'ste-table');
     t.innerHTML = '<thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
     tw.appendChild(t); c.appendChild(tw);
     return c;
@@ -534,7 +508,7 @@
   function auctionsCard(T) {
     var c = el('div', 'card wide');
     c.appendChild(lab('Auction demand: the latest auction of each maturity', 'Bid-to-cover: bids received for each dollar sold; higher is stronger. Foreign: the share bought by indirect bidders, mostly foreign central banks and funds bidding through dealers. Dealers: the share left with the primary dealers, who must bid and absorb what others don\'t want; higher means weaker demand. In brackets: the average of the previous 6 auctions of the same maturity, green when today is stronger, red when weaker. Reopenings count with the original maturity. TIPS and floating-rate notes are left out. The usual "tail" against the pre-auction yield needs paid data, so dealers\' share stands in for it. Results come from Treasury\'s Fiscal Data service, which posts them a few weeks after each auction.'));
-    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
     var h = '<thead><tr><th>Maturity</th><th class="desk">Date</th><th class="r desk">Size</th><th class="r">Bid-to-cover</th><th class="r">Foreign</th><th class="r">Dealers</th><th class="r desk">Yield</th></tr></thead><tbody>';
     T.auctions.latest.forEach(function (a) {
       h += '<tr><td><b>' + a.term + '-year</b><div class="cap mob">' + day(a.date).replace(/ 20\d\d$/, '') + '</div></td><td class="desk">' + day(a.date) + '</td><td class="num desk">$' + num(a.size_bn, 0) + 'bn</td><td class="num">' + vsAvg(a.btc, a.btc_avg, a.n_prev, 'x', true) + '</td><td class="num">' + vsAvg(a.indirect, a.indirect_avg, a.n_prev, '%', true) + '</td><td class="num">' + vsAvg(a.dealers, a.dealers_avg, a.n_prev, '%', false) + '</td><td class="num desk">' + (a.yield == null ? '' : num(a.yield, 3) + '%') + '</td></tr>';
@@ -546,7 +520,7 @@
   function buybacksCard(T) {
     var c = el('div', 'card');
     c.appendChild(lab('Recent buybacks', 'The Treasury buys back older, less traded bonds, for liquidity support (to make the market work better) or for cash management. Accepted: the amount bought, out of what dealers offered.'));
-    var tw = el('div', 'tw'), t = el('table', 'nc');
+    var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
     var h = '<thead><tr><th>Date</th><th>Bucket</th><th class="r">Accepted</th></tr></thead><tbody>';
     T.buybacks.recent.slice(0, 6).forEach(function (o) { h += '<tr><td>' + day(o.date).replace(/ 20\d\d$/, '') + '</td><td>' + (o.bucket || '') + '<div class="cap">' + (o.type || '') + '</div></td><td class="num">$' + num(o.accepted_bn, 2) + 'bn <span class="cap">of ' + num(o.offered_bn, 1) + '</span></td></tr>'; });
     t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
@@ -849,7 +823,7 @@
     });
 
     // the tab row turns to glass once it sticks under the header
-    var stick = function () { tabs.classList.toggle('stuck', tabs.getBoundingClientRect().top <= parseFloat(getComputedStyle(tabs).top) + 0.5); };
+    var bar = $('tabbar') || tabs, stick = function () { bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 0.5); };
     addEventListener('scroll', stick, {passive: true}); addEventListener('resize', stick); stick();
     var hs = (location.hash || '').slice(1).split('/');
     open(hs[0] || 'inflation', hs[1]);

@@ -31,6 +31,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-tokens.css">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-chrome.css">
+<link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-table.css">
 <!-- Shared STE header and footer (one source for every STE section, published by ste-content); also applies the light or dark choice before paint -->
 <script src="https://ste.fund/foundations/shared/ste-chrome.js"></script>
 </head>
@@ -47,7 +48,7 @@
 
   <h2>Every signal tested</h2>
   <div class="chips" id="pick"><button type="button" data-g="live" class="on">Live signals</button><button type="button" data-g="all">All tests</button></div>
-  <div class="card tw" tabindex="0" role="region" aria-label="Tested signals"><table><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
+  <div class="card tw" tabindex="0" role="region" aria-label="Tested signals"><table class="ste-table"><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
   <details><summary>How signals are tested and graded</summary>
     <p>Every rule is written down before it is tested, then tested once. Each run of weeks with a signal on is one episode. What followed is compared with all weeks using an exact circular-shift test (the on/off pattern moved to every other point in history) and a t-test with one vote per episode. Bitcoin is judged against each halving cycle's own average.</p>
     <p>Edge: survives correction for all 270 tests run (false-discovery rate 10% or less) and episode t of 3 or more. Weak: right sign in both halves of history but misses a bar. Watch: weak after the correction, not counted. Insufficient: too few episodes. No edge: failed.</p>
@@ -56,8 +57,8 @@
 
   <h2>Data status</h2>
   <p class="cap" id="notes"></p>
-  <div class="card tw" tabindex="0" role="region" aria-label="Data inputs"><table><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
-  <div class="card tw" style="margin-top:12px" tabindex="0" role="region" aria-label="Update steps"><table><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
+  <div class="card tw" tabindex="0" role="region" aria-label="Data inputs"><table class="ste-table"><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
+  <div class="card tw" style="margin-top:12px" tabindex="0" role="region" aria-label="Update steps"><table class="ste-table"><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
 
   <footer>
     <span id="fstatus">Updated at 2:37 AM and 2:37 PM UTC.</span> <a href="macro#notes">Data checks</a><br>
