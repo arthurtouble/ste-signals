@@ -59,7 +59,7 @@
   fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
     var t = new Date(L.generated_at);
-    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dubai'}) + ' UAE' ;
+    $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' ;
     var fs = document.getElementById('fstatus'); if (fs && (L.data_notes.carried.length || L.data_notes.failed.length)) fs.textContent += ' Some inputs are carried forward today.';
     var A = L.assets;
     var elev = A.filter(function (a) { return a.bottom && a.bottom.est - a.bottom.base >= 0.095; });
