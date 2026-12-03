@@ -29,9 +29,10 @@
 <link rel="apple-touch-icon" href="https://ste.fund/apple-touch-icon.png">
 <link rel="preload" href="https://ste.fund/foundations/fonts/ArchivoExpanded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-tokens.css">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-chrome.css">
+<link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-table.css">
 <!-- Shared STE header and footer (one source for every STE section, published by ste-content); also applies the light or dark choice before paint -->
 <script src="https://ste.fund/foundations/shared/ste-chrome.js"></script>
 </head>
@@ -40,7 +41,7 @@
 <nav class="ste-subnav ste-chrome" aria-label="Signals"><div class="ste-shell"><a href="./" aria-current="page">Today</a><a href="macro">Macro</a><a href="odds">Outlook</a></div></nav>
 <main id="main" class="wrap">
   <header>
-    <h1>Today</h1>
+    <h1 class="sr-only">Today</h1>
     <p class="lede" id="headline">Loading…</p>
     <p class="cap" id="fresh"></p>
   </header>
@@ -48,13 +49,13 @@
   <div id="panels"></div>
 
   <footer>
-    <span id="fstatus">Updated at 6:37 AM and 6:37 PM UAE time.</span> <a href="macro#method">Data checks</a> · <a href="evidence">Evidence</a><br>
-    For information only, not investment advice.
+    <div id="notes" class="notes"><p><a href="evidence">Evidence</a></p></div>
   </footer>
 </main>
-<ste-footer><p class="ste-fallback">© STE · UAE</p></ste-footer>
+<ste-footer><p class="ste-fallback">© STE Investments. For information only, not investment, legal or tax advice.</p></ste-footer>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <script src="assets/scrub.js"></script>
+<script src="assets/tips.js"></script>
 <script src="assets/macro.js"></script>
 </body>
 </html>

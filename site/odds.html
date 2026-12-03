@@ -28,9 +28,10 @@
 <link rel="apple-touch-icon" href="https://ste.fund/apple-touch-icon.png">
 <link rel="preload" href="https://ste.fund/foundations/fonts/ArchivoExpanded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
-<meta name="theme-color" content="#faf9f5">
+<meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-tokens.css">
 <link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-chrome.css">
+<link rel="stylesheet" href="https://ste.fund/foundations/shared/ste-table.css">
 <!-- Shared STE header and footer (one source for every STE section, published by ste-content); also applies the light or dark choice before paint -->
 <script src="https://ste.fund/foundations/shared/ste-chrome.js"></script>
 </head>
@@ -39,7 +40,7 @@
 <nav class="ste-subnav ste-chrome" aria-label="Signals"><div class="ste-shell"><a href="./">Today</a><a href="macro">Macro</a><a href="odds" aria-current="page">Outlook</a></div></nav>
 <main id="main" class="wrap">
   <header>
-    <h1>Market outlook</h1>
+    <h1 class="sr-only">Market outlook</h1>
     <p class="lede" id="takeaway">Loading…</p>
     <p class="cap" id="fresh"></p>
   </header>
@@ -51,16 +52,17 @@
     <div class="card kpi"><div class="cap">S&amp;P 500 from 52-week high</div><div class="v" id="k-spx">—</div><div class="cap" id="k-spx-sub"></div></div>
   </section>
 
-  <h2>Odds by asset</h2>
   <div class="assets" id="assets"></div>
-  <details class="note"><summary>How to read this</summary>Odds: how often the asset was higher (bottom) or lower (top) over the horizon after past readings like today's, adjusted for sample size. Bar: 80% range. Tick: normal rate. Signals: <span style="color:var(--ok)">on</span>, <span style="color:var(--near)">near</span>, off. Edge: survived correction for all 270 tests run.</details>
 
   <footer>
-    <span id="fstatus">Updated at 6:37 AM and 6:37 PM UAE time.</span> <a href="macro#method">Data checks</a> · <a href="evidence">Evidence</a><br>
-    Sources: FRED, CFTC, Coin Metrics, Checkonchain, Twelve Data, FMP and Yahoo Finance. Odds are past frequencies, not forecasts. For information only, not investment advice.
+  <div id="notes" class="notes">
+    <p>Reading the cards: <span class="g" tabindex="0" data-tip="How often the asset was higher (bottom) or lower (top) over the horizon after past readings like today&#39;s, adjusted for sample size. Past frequencies, not forecasts.">odds</span>, <span class="g" tabindex="0" data-tip="The bar: the range the odds fall in 80% of the time.">range</span>, <span class="g" tabindex="0" data-tip="The tick: how often the asset was higher or lower over the same horizon on any day.">normal rate</span>, <span class="g" tabindex="0" data-tip="Each tested signal is on (firing), near (close to firing) or off.">signals</span>, <span class="g" tabindex="0" data-tip="The signal held up after correcting for all 270 tests run.">Edge</span>.</p>
+    <p>Data from <span class="g" tabindex="0" data-tip="FRED, CFTC, Coin Metrics, Checkonchain, Twelve Data, FMP and Yahoo Finance.">seven sources</span>, updated at 2:37 AM and 2:37 PM UTC.<span id="fstatus"></span> <a href="macro#notes">Data checks</a> · <a href="evidence">Evidence</a></p>
+  </div>
   </footer>
 </main>
-<ste-footer><p class="ste-fallback">© STE · UAE</p></ste-footer>
+<ste-footer><p class="ste-fallback">© STE Investments. For information only, not investment, legal or tax advice.</p></ste-footer>
+<script src="assets/tips.js"></script>
 <script src="assets/main.js"></script>
 </body>
 </html>

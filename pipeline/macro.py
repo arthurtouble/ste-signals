@@ -30,7 +30,7 @@ RULES = {
     "state": "Inflation crisis risk if core PCE is 3.5% or more, or headline CPI is 5% or more. Financial stress if the stress rule is on. Otherwise normal times.",
     "selloff": "Only when the S&P 500 is 10% or more below its all-time high. Panic: core PCE under 3% and the stress rule on, so the Fed has room to rescue. Inflation sell-off: core PCE 3% or more and no Fed cut in the last 3 months. Otherwise an ordinary correction.",
     "ladder": [[10, 25], [20, 50], [30, 75], [40, 100]],
-    "stock_bond": "Stocks and bonds move together when the 6-month correlation of their daily returns is above zero. Context for the playbook, not a regime rule.",
+    "stock_bond": "Stocks and bonds move together when the 6-month correlation of their daily returns is above zero. Context, not a regime rule.",
     "taylor": "Taylor (1993) rule with the unemployment gap: neutral real rate + core PCE + 0.5 x (core PCE - 2) + 1.0 x (long-run unemployment - unemployment). Neutral real rate = long-run median dot - 2.",
 }
 

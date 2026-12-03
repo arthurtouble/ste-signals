@@ -132,7 +132,7 @@ details p { color: var(--muted); font-size: 13.5px; max-width: 80ch; }
 .mini .val { font-size: 24px; }
 .flash { animation: flash 1.6s ease-out; }
 @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--c0); } 100% { box-shadow: 0 0 0 3px transparent; } }
-.g { text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 3px; cursor: help; }
+.g { text-decoration: underline dotted var(--border-strong); text-decoration-thickness: 1.5px; text-underline-offset: .28em; cursor: help; } /* the shared footnote term (ste-term) */
 .g:focus-visible { outline: 2px solid var(--c0); outline-offset: 1px; border-radius: 2px; }
 button.i { font: italic 600 11px/1 Georgia, serif; width: 16px; height: 16px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); background: none; cursor: help; vertical-align: 2px; text-transform: none; letter-spacing: 0; }
 .lab button.i { vertical-align: 0; }
@@ -290,7 +290,7 @@ h2 { font: 500 28px/1.15 var(--font-display); letter-spacing: -.015em; color: va
 h2 button.i { vertical-align: 6px; }
 
 /* Cards: flat surface, 1px border, 8px radius */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-surface); padding: var(--space-6); }
+.card { background: var(--surface); border: 1px solid var(--box-border); border-radius: var(--radius-surface); padding: var(--space-6); }
 .grid, .charts, .assets, .grid.two, #panels > .grid { gap: var(--space-4); }
 .lab { font-size: 11px; font-weight: 600; letter-spacing: .12em; color: var(--text-secondary); margin-bottom: var(--space-2); }
 
@@ -312,10 +312,10 @@ h2 button.i { vertical-align: 6px; }
 
 /* Regime tiles as metric cards: the label word in the display face, coloured by status; warning and danger tint the card */
 .tiles { gap: var(--space-4); margin: 0 0 var(--space-4); }
-.tile { --tone: var(--text-secondary); background: var(--surface); border: 1px solid var(--border); border-top: 1px solid var(--border); border-radius: var(--radius-surface); padding: var(--space-4); }
+.tile { --tone: var(--text-secondary); background: var(--surface); border: 1px solid var(--box-border); border-top: 1px solid var(--box-border); border-radius: var(--radius-surface); padding: var(--space-4); }
 .t-ok { --tone: var(--positive); } .t-neu { --tone: var(--brand-700); }
 .t-warn { --tone: var(--warning); background: var(--warning-surface); border-color: var(--warning-border); }
-.t-bad { --tone: var(--danger); background: var(--danger-surface); border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); }
+.t-bad { --tone: var(--danger); background: var(--danger-surface); border-color: color-mix(in srgb, var(--danger) 30%, var(--box-border)); }
 .tile .tk { font-size: 11px; font-weight: 600; letter-spacing: .12em; color: var(--text-secondary); }
 .tile .tl { font: 500 24px/1.12 var(--font-display); letter-spacing: -.015em; color: var(--tone); margin: var(--space-2) 0 var(--space-1); display: flex; align-items: center; gap: var(--space-2); }
 .tile .tl::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
@@ -443,3 +443,43 @@ main > footer a { color: var(--brand-700); }
 .chartbox text { font-size: 12.5px; }
 .mini-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 h2.hrow a.go { font-family: var(--font-interface); letter-spacing: 0; white-space: nowrap; }
+
+/* ---------- Streamlined pages (Al, December 3, 2026) ----------
+   No visible page title: the sub-nav already says which page this is (the h1 stays for screen readers and search).
+   Lines between sections use the header's hairline (--glass-line); cards and tables use --box-border, the same hairline (shared ste-table.css). */
+:root:not([data-theme="dark"]) { --glass: rgba(255, 255, 255, .72); } /* the header bar's glass (dark comes from ste-tokens.css) */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+main > header { padding: var(--space-8) 0 var(--space-6); }
+main > header .lede { margin-top: 0; }
+main > footer { border-top-color: var(--glass-line); }
+.notes p { margin: 0 0 var(--space-2); }
+a.back { display: inline-block; margin-bottom: var(--space-4); font-size: 14px; font-weight: 600; text-decoration: none; }
+a.back:hover { text-decoration: underline; }
+
+/* Macro tabs: a sticky row under the header that scrolls sideways only. No background at rest; once it sticks the bar
+   turns to the header's glass across the whole window. The glass sits on .tabbar (full width, never a scroll
+   container, so the blur covers the whole bar in every browser) and the tabs scroll inside it on the text width. */
+.tabbar { position: sticky; top: 72px; z-index: 15; margin: 0 calc(50% - 50vw) var(--space-6); padding: 0 calc(50vw - 50%); transition: background-color 200ms; }
+.tabbar.stuck { background-color: var(--glass); box-shadow: 0 1px 0 var(--glass-line); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.tabs { position: static; display: flex; gap: var(--space-6); margin: 0; padding: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; scrollbar-width: none; border: 0; background: none; box-shadow: inset 0 -1px 0 var(--glass-line); }
+.tabbar.stuck .tabs { box-shadow: none; }
+.tabs button { flex: none; margin: 0; padding: 14px 0 12px; border: 0; border-bottom: 2px solid transparent; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+.tabs button.on { color: var(--brand-700); border-bottom-color: var(--brand-700); }
+.panel { scroll-margin-top: 130px; }
+.panel .card[id] { scroll-margin-top: 140px; }
+#notes { scroll-margin-top: 96px; }
+h2.sub { margin: var(--space-12) 0 var(--space-4); }
+.panel > h2.sub:first-child { margin-top: 0; }
+@media (max-width: 780px) {
+  main > header { padding: var(--space-6) 0 var(--space-4); }
+  .tabbar { top: 64px; margin-inline: calc(-1 * var(--gutter-mobile)); padding-inline: 0; }
+  .tabs { gap: var(--space-4); padding-inline: var(--gutter-mobile); }
+  .tabs button { padding: 12px 0 10px; }
+  h2.sub { margin-top: var(--space-8); }
+}
+
+/* Outlook: the asset cards follow the key numbers with the grid's own gap (no title between them) */
+.kpis:has(+ .assets) { margin-bottom: var(--space-4); }
+@media (max-width: 780px) { .kpis:has(+ .assets) { margin-bottom: var(--space-2); } }
+/* until ste-tokens.css carries them everywhere */
+:root { --box-border: var(--glass-line); }
