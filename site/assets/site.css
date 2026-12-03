@@ -132,7 +132,7 @@ details p { color: var(--muted); font-size: 13.5px; max-width: 80ch; }
 .mini .val { font-size: 24px; }
 .flash { animation: flash 1.6s ease-out; }
 @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--c0); } 100% { box-shadow: 0 0 0 3px transparent; } }
-.g { text-decoration: underline dotted var(--border-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; } /* the shared footnote term (ste-term) */
+.g { text-decoration: underline dotted var(--border-strong); text-decoration-thickness: 1.5px; text-underline-offset: .28em; cursor: help; } /* the shared footnote term (ste-term) */
 .g:focus-visible { outline: 2px solid var(--c0); outline-offset: 1px; border-radius: 2px; }
 button.i { font: italic 600 11px/1 Georgia, serif; width: 16px; height: 16px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); background: none; cursor: help; vertical-align: 2px; text-transform: none; letter-spacing: 0; }
 .lab button.i { vertical-align: 0; }
