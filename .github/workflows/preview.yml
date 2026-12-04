@@ -6,7 +6,7 @@ name: Branch preview (site look only)
 on:
   push:
     branches: ["claude/**"]
-    paths: ["site/**", "wrangler.toml", ".github/workflows/preview.yml"]
+    paths: ["site/**", "pipeline/prerender.py", "wrangler.toml", ".github/workflows/preview.yml"]
   workflow_dispatch:
 
 jobs:
@@ -28,6 +28,10 @@ jobs:
             sed -i "s#https://ste.fund/foundations/shared/#$pre#g" site/*.html
             echo "Shared header from $pre"
           fi
+      - name: Readings as plain HTML in the pages (pipeline/prerender.py, as on production)
+        continue-on-error: true
+        run: python3 pipeline/prerender.py
+
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

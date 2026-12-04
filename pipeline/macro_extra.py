@@ -1161,7 +1161,7 @@ def quick_look(by, sp, RULES):
     if ir is not None:
         ins.append(f"Interest takes {fmt(ir, 0)} of federal tax receipts" + (f" and is {idf:.2f} times defense spending." if idf is not None else "."))
     if spx:
-        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%b %-d, %Y')}). STE's playbook starts adding to stocks at a 10% fall.")
+        ins.append(f"The S&P 500 is {abs(spx['dd']):.1f}% below its high of {spx['high']:,.0f} ({D(spx['high_date']).strftime('%b %-d, %Y')}).")
     sg = by.get("spx_gold") or {}
     if sg.get("value") is not None and sg.get("year_ago"):
         ch = 100 * (sg["value"] / sg["year_ago"] - 1)

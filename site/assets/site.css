@@ -483,3 +483,11 @@ h2.sub { margin: var(--space-12) 0 var(--space-4); }
 @media (max-width: 780px) { .kpis:has(+ .assets) { margin-bottom: var(--space-2); } }
 /* until ste-tokens.css carries them everywhere */
 :root { --box-border: var(--glass-line); }
+
+/* Plain-text readings written into the page by pipeline/prerender.py for crawlers and AI tools that don't run
+   JavaScript. Browsers hide it, and the scripts remove it once the page is drawn; it shows only if the data fails. */
+.js .snapshot { display: none; }
+.snapshot { margin: 24px 0; }
+.snapshot h2 { font-size: 20px; margin: 24px 0 8px; }
+.snapshot ul { margin: 0; padding-left: 20px; }
+.snapshot li { margin: 4px 0; }

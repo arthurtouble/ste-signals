@@ -769,6 +769,7 @@
     var L = M.look || {pieces: {}, insights: []}, P = L.pieces || {};
     if (M.rules && M.rules.inflation_bands) BANDS = M.rules.inflation_bands;
     $('headline').textContent = L.headline || ''; gloss($('headline'));
+    var sn = $('snapshot'); if (sn) sn.remove(); // the plain-text readings for crawlers (pipeline/prerender.py)
     $('fresh').textContent = 'Updated ' + new Date(M.generated_at).toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC';
     notes(M);
 
@@ -828,5 +829,5 @@
     var hs = (location.hash || '').slice(1).split('/');
     open(hs[0] || 'inflation', hs[1]);
     addEventListener('hashchange', function () { var h = (location.hash || '').slice(1).split('/'); if (h[0]) open(h[0], h[1]); });
-  }).catch(function (e) { $('headline').textContent = 'Data failed to load. Try again in a minute.'; $('headline').className = 'lede err'; console.error(e); });
+  }).catch(function (e) { document.documentElement.classList.remove('js'); $('headline').textContent = 'Data failed to load. Try again in a minute.'; $('headline').className = 'lede err'; console.error(e); });
 })();

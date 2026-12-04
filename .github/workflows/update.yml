@@ -111,6 +111,10 @@ jobs:
           done
           echo "::error::could not save the data to main"; exit 1
 
+      - name: Readings as plain HTML in the pages, for crawlers that don't run JavaScript (deployed, never committed)
+        continue-on-error: true
+        run: python pipeline/prerender.py
+
       - name: Check the site data before deploying
         id: datacheck
         run: |
