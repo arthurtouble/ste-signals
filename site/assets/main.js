@@ -58,6 +58,7 @@
 
   fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (L) {
     $('takeaway').textContent = L.takeaway;
+    var sn = $('snapshot'); if (sn) sn.remove(); // the plain-text readings for crawlers (pipeline/prerender.py)
     var t = new Date(L.generated_at);
     $('fresh').textContent = 'Updated ' + t.toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC' ;
     var fs = document.getElementById('fstatus'); if (fs && (L.data_notes.carried.length || L.data_notes.failed.length)) fs.textContent = ' Some inputs are carried forward today.';
@@ -76,5 +77,5 @@
     $('k-spx').textContent = pc && pc.dd52 != null ? (100 * pc.dd52).toFixed(1) + '%' : '—';
     $('k-spx-sub').textContent = !pc ? '' : pc.in_corr ? (pc.confirmed ? 'Correction since ' + pc.corr_start + ' · confirmed' : 'Correction since ' + pc.corr_start + ' · not confirmed') : 'No correction';
     var box = $('assets'); A.forEach(function (a) { box.appendChild(card(a)); });
-  }).catch(function () { $('takeaway').textContent = 'Data failed to load. Try again in a minute.'; $('takeaway').className = 'lede err'; });
+  }).catch(function () { document.documentElement.classList.remove('js'); $('takeaway').textContent = 'Data failed to load. Try again in a minute.'; $('takeaway').className = 'lede err'; });
 })();
