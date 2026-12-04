@@ -114,7 +114,7 @@
 "inflation_dir": "rising",
 "policy": "loose",
 "fed_move": "hiking",
-"growth": "expanding",
+"growth": "slowing",
 "stress": "off",
 "selloff": "none",
 "fall": "less than 10% below"

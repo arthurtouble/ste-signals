@@ -6,7 +6,7 @@ Data as of 2026-12-04.
 
 ## The macro regime
 
-Normal times. Inflation is elevated and rising, the Fed is hiking with policy loose, and growth is expanding.
+Normal times. Inflation is elevated and rising, the Fed is hiking with policy loose, and growth is slowing.
 
 ## Quick look
 
