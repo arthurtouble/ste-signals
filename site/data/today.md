@@ -13,7 +13,7 @@ Normal times. Inflation is elevated and rising, the Fed is hiking with policy lo
 - Core PCE inflation is 3.26%, 1.3 points above the Fed's 2% target, and it ran at 3.6% annualized over the last 3 months (rising).
 - The Fed's target range is 3.75 to 4.00%; its last move was a hike of 25 basis points on Sep 17, 2026.
 - Fed officials' median expects 4.1% at the end of 2026 and 4.6% at the end of 2027 (projections of Dec 9, 2026). The 2-year Treasury yield is 0.94 points above fed funds, so markets lean toward hikes.
-- A 3-month Treasury bill pays 0.10 points more than inflation, so cash is beating prices.
+- A 3-month Treasury bill pays 0.38 points more than inflation, so cash is beating prices.
 - The money supply grew 5.9% over the past year, and bank credit 6.7%.
 - Fed net liquidity is 5.77 trillion dollars, up 5 billion over 3 months.
 - Interest takes 35% of federal tax receipts and is 1.08 times defense spending.
