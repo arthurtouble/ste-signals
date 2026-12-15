@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-14T14:37:37Z",
+ "generated_at": "2026-12-15T02:37:58Z",
  "ok": true,
  "steps": [
   {
@@ -87,5 +87,5 @@
   "gold.cb_quarter"
  ],
  "failed_checks": [],
- "takeaway": "Bottom odds are elevated for Bitcoin; the rest are near normal. No tested top signal is warning."
+ "takeaway": "Bottom odds are elevated for Bitcoin and Gold; the rest are near normal. No tested top signal is warning."
 }
