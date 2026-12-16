@@ -250,5 +250,17 @@
 "stress": "off",
 "selloff": "Inflation sell-off",
 "fall": "10% or more below"
+},
+{
+"date": "2026-12-16",
+"state": "Normal times",
+"inflation": "Elevated",
+"inflation_dir": "rising",
+"policy": "loose",
+"fed_move": "hiking",
+"growth": "slowing",
+"stress": "off",
+"selloff": "Inflation sell-off",
+"fall": "10% or more below"
 }
 ]
