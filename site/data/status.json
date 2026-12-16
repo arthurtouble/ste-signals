@@ -1,9 +1,11 @@
 {
- "generated_at": "2026-12-16T14:37:36Z",
+ "generated_at": "2026-12-16T22:19:25Z",
  "ok": true,
  "carried": [
   "gold.cb_quarter"
  ],
- "failed_checks": [],
- "takeaway": "Bottom odds are elevated for Bitcoin and Gold; the rest are near normal. No tested top signal is warning."
+ "failed_checks": [
+  "spx.vix3m (VIX 2026-12-16 vs VIX3M 2026-12-15)"
+ ],
+ "takeaway": "Bottom odds are elevated for Bitcoin; the rest are near normal. No tested top signal is warning."
 }
