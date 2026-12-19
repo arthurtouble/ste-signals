@@ -72,7 +72,7 @@ def odds_events(names):
                 name = names.get(asset, asset)
                 title = (f"{name} {side} odds back to normal" if now == "normal"
                          else f"{name} {side} odds turn {now}")
-                out.append({"date": day, "title": title, "url": URL + "odds",
+                out.append({"date": day, "title": title, "url": URL + "outlook",
                             "text": f"{pct(est)} against {pct(base)} normally, up from {was}." if est > base
                             else f"{pct(est)} against {pct(base)} normally, was {was}."})
     return out

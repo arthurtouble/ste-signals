@@ -5,7 +5,7 @@ import pathlib
 import re
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
-PAGES = ["index.html", "odds.html", "evidence.html", "macro.html"]  # 404.html may stay absolute: it is served at any depth
+PAGES = ["index.html", "outlook.html", "evidence.html", "macro.html"]  # 404.html may stay absolute: it is served at any depth
 BAD = re.compile(r"""(?:href|src|action)\s*=\s*["']/(?!/)|fetch\(\s*["'`]/(?!/)|url\(\s*["']?/(?!/)|location(?:\.href)?\s*=\s*["'`]/""")
 
 
