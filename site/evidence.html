@@ -41,12 +41,12 @@
 <main id="main" class="wrap">
   <header><a class="back" href="./">← Signals</a><h1>Evidence and data</h1><p class="cap" id="fresh"></p></header>
 
-  <h2>Bottom odds through history</h2>
+  <h2>Bottom Odds Through History</h2>
   <p class="cap">Weekly, with today's odds tables applied to past data (in-sample).</p>
   <div class="legend"><span><i style="background:var(--chart-1)"></i>Bottom odds</span><span><i style="background:var(--chart-2)"></i>Top odds (Bitcoin)</span><span><i class="dash" style="border-color:var(--chart-baseline)"></i>Normal rate</span><span><i class="dot" style="border-color:var(--chart-8)"></i>Price, log scale</span></div>
   <div class="charts" id="charts"></div>
 
-  <h2>Every signal tested</h2>
+  <h2>Every Signal Tested</h2>
   <div class="chips" id="pick"><button type="button" data-g="live" class="on">Live signals</button><button type="button" data-g="all">All tests</button></div>
   <div class="card tw" tabindex="0" role="region" aria-label="Tested signals"><table class="ste-table"><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
   <details><summary>How signals are tested and graded</summary>
@@ -55,7 +55,7 @@
     <p>Odds tables group past weeks by how many counted signals were on (Bitcoin by its 0–100 score), with small samples pulled toward the normal rate. Pooled across 17 stock markets, only high VIX carried information. A walk-forward test found that buying by these odds did not beat steady buying, so the site reports odds, not position sizes.</p>
   </details>
 
-  <h2>Data status</h2>
+  <h2>Data Status</h2>
   <p class="cap" id="notes"></p>
   <div class="card tw" tabindex="0" role="region" aria-label="Data inputs"><table class="ste-table"><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
   <div class="card tw" style="margin-top:12px" tabindex="0" role="region" aria-label="Update steps"><table class="ste-table"><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
