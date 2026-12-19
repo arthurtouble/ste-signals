@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "site", "data")
-URL = "https://ste.fund/signals/"
+URL = "https://ste.fund/dashboard/"
 
 
 def load(name):
