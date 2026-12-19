@@ -1,4 +1,4 @@
-<!-- Source: https://ste.fund/signals/ · STE Signals, data as of 2026-12-19, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
+<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-19, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
 
 # STE Signals: today
 
@@ -36,7 +36,7 @@ Bottom odds are elevated for Bitcoin; the rest are near normal. No tested top si
 
 ## Pages
 
-- [Today](https://ste.fund/signals/)
-- [Macro](https://ste.fund/signals/macro)
-- [Market outlook](https://ste.fund/signals/odds)
-- [Evidence and data status](https://ste.fund/signals/evidence)
+- [Today](https://ste.fund/dashboard/)
+- [Macro](https://ste.fund/dashboard/macro)
+- [Market outlook](https://ste.fund/dashboard/outlook)
+- [Evidence and data status](https://ste.fund/dashboard/evidence)

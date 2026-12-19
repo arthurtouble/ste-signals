@@ -108,7 +108,10 @@
     return root;
   }
   function info(text) { var b = el('button', 'i', 'i'); b.type = 'button'; b.dataset.tip = text; b.setAttribute('aria-label', 'More about this'); return b; }
-  function lab(title, tip) { var d = el('div', 'lab', title); if (tip) d.appendChild(info(tip)); return d; }
+  // Title Case for every title (Al): small words stay lower case unless first or after a colon; words with capitals keep them
+  var SMALL = /^(a|an|the|and|or|but|nor|of|in|on|at|to|for|by|from|with|as|vs|per|via)$/;
+  function tc(t) { return String(t).split(' ').map(function (w, i, a) { if (!w || /[A-Z]/.test(w)) return w; if (i && !/:$/.test(a[i - 1]) && SMALL.test(w)) return w; return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
+  function lab(title, tip) { var d = el('div', 'lab', tc(title)); if (tip) d.appendChild(info(tip)); return d; }
 
   // tooltips live in tips.js (shared by Today, Macro and Outlook)
   function hide() { if (window.steTips) window.steTips.hide(); }
@@ -680,7 +683,7 @@
         (near.length ? '<span class="cap">Close to firing: ' + near.map(function (x) { return x.s.name + ' (' + x.assets.join(', ') + ')'; }).join(' · ') + '</span>' : ''));
     }
     c.appendChild(ul);
-    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'Market outlook'); ga.href = 'odds'; gr.appendChild(ga); c.appendChild(gr); }
+    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'Market outlook'); ga.href = 'outlook'; gr.appendChild(ga); c.appendChild(gr); }
     return gloss(c);
   }
 
@@ -691,7 +694,7 @@
     Q.appendChild(tilesCard(M, by, L));
     Q.appendChild(newsCard(M, L, O));
     var go = function (g, id) { location.href = 'macro#' + tabOf(g) + '/' + id; };
-    var h1 = el('h2', 'hrow'), hl = el('span', 'hl', 'The macro picture'); h1.appendChild(hl); var am = el('a', 'go', 'All macro'); am.href = 'macro'; hl.appendChild(info('The readings that best describe the economic regime: inflation and what markets expect of it, the Fed and jobs, real rates and the term premium, money and liquidity, the cost of the debt, and stocks measured in gold. Tap a card to open it with the rest of its section on the Macro page.')); h1.appendChild(am); Q.appendChild(h1);
+    var h1 = el('h2', 'hrow'), hl = el('span', 'hl', 'The Macro Picture'); h1.appendChild(hl); var am = el('a', 'go', 'All macro'); am.href = 'macro'; hl.appendChild(info('The readings that best describe the economic regime: inflation and what markets expect of it, the Fed and jobs, real rates and the term premium, money and liquidity, the cost of the debt, and stocks measured in gold. Tap a card to open it with the rest of its section on the Macro page.')); h1.appendChild(am); Q.appendChild(h1);
     if (M.regime) { var gr = el('div', 'grid'); gr.appendChild(regimeChart(M.regime, {range: '50', h: 240})); Q.appendChild(gr); }
     var kg = el('div', 'grid mini-grid'); kg.style.marginTop = '12px'; Q.appendChild(kg);
     FRONT.forEach(function (id) { if (by[id]) kg.appendChild(miniCard(by[id], go)); });
@@ -701,7 +704,7 @@
     var mv = M.indicators.filter(function (i) { return FRONT.indexOf(i.id) < 0 && !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
       .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return a.z.rank - b.z.rank || Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
     if (mv.length) {
-      var h2 = el('h2', null, 'Biggest moves in the macro data'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
+      var h2 = el('h2', null, 'Biggest Moves in the Macro Data'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
       var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
       mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, '1-year move bigger than ' + Math.round(100 * (1 - x.z.rank)) + '% of those since ' + x.z.since)); });
     }
@@ -718,7 +721,7 @@
     {k: 'treasury', name: 'Treasury', parts: [['treasury']]},
     {k: 'liquidity', name: 'Liquidity', parts: [['money', 'Money and credit'], ['global', 'Dollar and global']]},
     {k: 'debt', name: 'Debt', parts: [['debt']]},
-    {k: 'scarce', name: 'Scarce assets', parts: [['scarce'], ['playbook']]}
+    {k: 'scarce', name: 'Scarce Assets', parts: [['scarce'], ['playbook']]}
   ];
   // Debt takes household and business debt and stocks-and-bonds (next to the real yields); the rest of Playbook goes to Scarce assets
   var MOVE = {stock_bond: 'debt', dsr: 'debt', corp_debt: 'debt'};
@@ -796,7 +799,7 @@
       var grid;
       T.parts.forEach(function (part) {
         var g = part[0];
-        if (part[1] || !grid) { if (part[1]) p.appendChild(el('h2', 'sub', part[1])); grid = el('div', 'grid'); p.appendChild(grid); }
+        if (part[1] || !grid) { if (part[1]) p.appendChild(el('h2', 'sub', tc(part[1]))); grid = el('div', 'grid'); p.appendChild(grid); }
         if (g === 'inflation' && M.regime) grid.appendChild(regimeChart(M.regime, {range: 'all'}));
         if (g === 'inflation' && M.nowcast && M.nowcast.measures) { grid.appendChild(nextCard(M.nowcast, true)); grid.appendChild(recordCard(M.nowcast)); }
         if (g === 'fed' && M.fed && M.fed.sep) grid.appendChild(dotPlot(M.fed));

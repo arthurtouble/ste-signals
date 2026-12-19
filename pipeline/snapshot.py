@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "site", "data")
-URL = "https://ste.fund/signals/"
+URL = "https://ste.fund/dashboard/"
 
 
 def load(name):
@@ -72,7 +72,7 @@ def odds_events(names):
                 name = names.get(asset, asset)
                 title = (f"{name} {side} odds back to normal" if now == "normal"
                          else f"{name} {side} odds turn {now}")
-                out.append({"date": day, "title": title, "url": URL + "odds",
+                out.append({"date": day, "title": title, "url": URL + "outlook",
                             "text": f"{pct(est)} against {pct(base)} normally, up from {was}." if est > base
                             else f"{pct(est)} against {pct(base)} normally, was {was}."})
     return out
@@ -125,7 +125,7 @@ def main():
         if latest.get("takeaway"):
             out += [latest["takeaway"], ""]
         out += [odds_line(a) for a in latest["assets"]] + [""]
-    out += ["## Pages", "", f"- [Today]({URL})", f"- [Macro]({URL}macro)", f"- [Market outlook]({URL}odds)",
+    out += ["## Pages", "", f"- [Today]({URL})", f"- [Macro]({URL}macro)", f"- [Market outlook]({URL}outlook)",
             f"- [Evidence and data status]({URL}evidence)", ""]
     with open(os.path.join(DATA, "today.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out))

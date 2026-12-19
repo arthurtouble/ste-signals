@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Evidence and data · STE Signals</title>
 <meta name="description" content="How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.">
-<link rel="canonical" href="https://ste.fund/signals/evidence">
+<link rel="canonical" href="https://ste.fund/dashboard/evidence">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="STE Investments">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Evidence and data">
 <meta property="og:description" content="How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.">
-<meta property="og:url" content="https://ste.fund/signals/evidence">
+<meta property="og:url" content="https://ste.fund/dashboard/evidence">
 <meta property="og:image" content="https://ste.fund/foundations/og/signals.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="Evidence and data">
 <meta name="twitter:description" content="How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.">
 <meta name="twitter:image" content="https://ste.fund/foundations/og/signals.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ste.fund/#organization", "name": "STE Investments", "alternateName": "STE", "url": "https://ste.fund/", "logo": {"@type": "ImageObject", "url": "https://ste.fund/icon-512.png", "width": 512, "height": 512}, "email": "hi@ste.fund", "foundingDate": "2013", "address": {"@type": "PostalAddress", "addressCountry": "AE"}}, {"@type": "WebSite", "@id": "https://ste.fund/#website", "url": "https://ste.fund/", "name": "STE Investments", "alternateName": "STE", "publisher": {"@id": "https://ste.fund/#organization"}, "inLanguage": "en"}, {"@type": "WebPage", "@id": "https://ste.fund/signals/evidence#page", "url": "https://ste.fund/signals/evidence", "name": "Evidence and data · STE Signals", "description": "How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.", "inLanguage": "en", "isPartOf": {"@id": "https://ste.fund/#website"}, "about": "Macro regime, market signals and the odds of market tops and bottoms", "publisher": {"@id": "https://ste.fund/#organization"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "STE", "item": "https://ste.fund/"}, {"@type": "ListItem", "position": 2, "name": "Signals", "item": "https://ste.fund/signals/"}, {"@type": "ListItem", "position": 3, "name": "Evidence and data", "item": "https://ste.fund/signals/evidence"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ste.fund/#organization", "name": "STE Investments", "alternateName": "STE", "url": "https://ste.fund/", "logo": {"@type": "ImageObject", "url": "https://ste.fund/icon-512.png", "width": 512, "height": 512}, "email": "hi@ste.fund", "foundingDate": "2013", "address": {"@type": "PostalAddress", "addressCountry": "AE"}}, {"@type": "WebSite", "@id": "https://ste.fund/#website", "url": "https://ste.fund/", "name": "STE Investments", "alternateName": "STE", "publisher": {"@id": "https://ste.fund/#organization"}, "inLanguage": "en"}, {"@type": "WebPage", "@id": "https://ste.fund/dashboard/evidence#page", "url": "https://ste.fund/dashboard/evidence", "name": "Evidence and data · STE Signals", "description": "How the odds held up through history, every signal tested with its result, and the status of each data source behind STE Signals.", "inLanguage": "en", "isPartOf": {"@id": "https://ste.fund/#website"}, "about": "Macro regime, market signals and the odds of market tops and bottoms", "publisher": {"@id": "https://ste.fund/#organization"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "STE", "item": "https://ste.fund/"}, {"@type": "ListItem", "position": 2, "name": "Signals", "item": "https://ste.fund/dashboard/"}, {"@type": "ListItem", "position": 3, "name": "Evidence and data", "item": "https://ste.fund/dashboard/evidence"}]}]}</script>
 <link rel="icon" href="https://ste.fund/favicon.ico" sizes="32x32">
 <link rel="icon" href="https://ste.fund/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="https://ste.fund/apple-touch-icon.png">
@@ -36,17 +36,17 @@
 <script src="https://ste.fund/foundations/shared/ste-chrome.js"></script>
 </head>
 <body>
-<ste-header current="Signals" theme glass><div class="ste-fallback"><a href="https://ste.fund/">STE</a></div></ste-header>
-<nav class="ste-subnav ste-chrome" aria-label="Signals"><div class="ste-shell"><a href="./">Today</a><a href="macro">Macro</a><a href="odds">Outlook</a></div></nav>
+<ste-header current="Signals"><div class="ste-fallback"><a href="https://ste.fund/">STE</a></div></ste-header>
+<nav class="ste-subnav ste-chrome" aria-label="Signals"><div class="ste-shell"><a href="./">Today</a><a href="macro">Macro</a><a href="outlook">Outlook</a></div></nav>
 <main id="main" class="wrap">
   <header><a class="back" href="./">← Signals</a><h1>Evidence and data</h1><p class="cap" id="fresh"></p></header>
 
-  <h2>Bottom odds through history</h2>
+  <h2>Bottom Odds Through History</h2>
   <p class="cap">Weekly, with today's odds tables applied to past data (in-sample).</p>
   <div class="legend"><span><i style="background:var(--chart-1)"></i>Bottom odds</span><span><i style="background:var(--chart-2)"></i>Top odds (Bitcoin)</span><span><i class="dash" style="border-color:var(--chart-baseline)"></i>Normal rate</span><span><i class="dot" style="border-color:var(--chart-8)"></i>Price, log scale</span></div>
   <div class="charts" id="charts"></div>
 
-  <h2>Every signal tested</h2>
+  <h2>Every Signal Tested</h2>
   <div class="chips" id="pick"><button type="button" data-g="live" class="on">Live signals</button><button type="button" data-g="all">All tests</button></div>
   <div class="card tw" tabindex="0" role="region" aria-label="Tested signals"><table class="ste-table"><thead><tr><th>Asset</th><th>Signal</th><th>Side</th><th>Grade</th><th>Episodes</th><th>Hit vs normal</th><th>p</th><th>Used as</th></tr></thead><tbody id="ev"></tbody></table></div>
   <details><summary>How signals are tested and graded</summary>
@@ -55,7 +55,7 @@
     <p>Odds tables group past weeks by how many counted signals were on (Bitcoin by its 0–100 score), with small samples pulled toward the normal rate. Pooled across 17 stock markets, only high VIX carried information. A walk-forward test found that buying by these odds did not beat steady buying, so the site reports odds, not position sizes.</p>
   </details>
 
-  <h2>Data status</h2>
+  <h2>Data Status</h2>
   <p class="cap" id="notes"></p>
   <div class="card tw" tabindex="0" role="region" aria-label="Data inputs"><table class="ste-table"><thead><tr><th>Input</th><th>Source</th><th>As of</th><th>Age (days)</th><th>Status</th></tr></thead><tbody id="ds"></tbody></table></div>
   <div class="card tw" style="margin-top:12px" tabindex="0" role="region" aria-label="Update steps"><table class="ste-table"><thead><tr><th>Update step</th><th>Result</th></tr></thead><tbody id="steps"></tbody></table></div>
