@@ -352,7 +352,7 @@ ind("treasury", "C", "stables", "Stablecoin supply", "Dollar stablecoins outstan
 
 # Scarce assets
 ind("scarce", "A", "spx_gold", "S&P 500 priced in gold", "Stock index divided by the gold price (price only, no dividends). Falling: stocks are losing to gold.", T_UNIT,
-    "FMP / FRED S&P 500 and Twelve Data gold", "https://ste.fund/about/#2-how-to-invest", "oz", "d", lambda: X.ratio("spx", "gold"), dec=2)
+    "FMP / FRED S&P 500 and Twelve Data gold", "https://ste.fund/principles/", "oz", "d", lambda: X.ratio("spx", "gold"), dec=2)
 ind("scarce", "A", "gold", "Gold price", "Spot gold in dollars per ounce.", T_CB, "Twelve Data (XAU/USD)", "https://twelvedata.com", "$", "d", lambda: X.px("gold"), dec=0)
 ind("scarce", "B", "homes_gold", "US homes priced in gold", "Case-Shiller home price index divided by the gold price (index points per ounce).", T_UNIT, "S&P Case-Shiller via FRED and Twelve Data gold",
     FREDURL + "CSUSHPINSA", "index", "m", lambda: X.homes_gold(fred), dec=3)
