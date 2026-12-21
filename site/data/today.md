@@ -1,8 +1,8 @@
-<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-21, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
+<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-22, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
 
 # STE Signals: today
 
-Data as of 2026-12-21.
+Data as of 2026-12-22.
 
 ## The macro regime
 
@@ -17,8 +17,8 @@ Normal times. Inflation is elevated and rising, the Fed is hiking with policy lo
 - The money supply grew 5.9% over the past year, and bank credit 7.1%.
 - Fed net liquidity is 5.89 trillion dollars, up 26 billion over 3 months.
 - Interest takes 35% of federal tax receipts and is 1.08 times defense spending.
-- The S&P 500 is 6.6% below its high of 7,819 (Oct 6, 2026).
-- Priced in gold, the S&P 500 is up 28% over 12 months.
+- The S&P 500 is 6.0% below its high of 7,819 (Oct 6, 2026).
+- Priced in gold, the S&P 500 is up 29% over 12 months.
 - 1 of 9 asset classes are above their 40-week average: Dollar.
 - Of 14 major central banks, 4 cut rates over the past year, 5 raised them and 5 held.
 
