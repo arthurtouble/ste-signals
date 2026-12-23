@@ -136,7 +136,7 @@ jobs:
           want=$(python -c "import json;print(json.load(open('site/data/latest.json'))['generated_at'])")
           sleep 20
           for base in https://ste-signals.stoned-rich-0v9840.workers.dev https://ste.fund/dashboard; do
-            for p in / /outlook /odds /evidence /macro /assets/site.css /assets/main.js /assets/evidence.js /assets/macro.js /data/macro.json; do
+            for p in / /outlook /odds /evidence /macro /assets/site.css /assets/evidence.js /assets/macro.js /data/macro.json; do
               code=$(curl -s -o /dev/null -w "%{http_code}" -L "$base$p?v=$GITHUB_RUN_ID")
               echo "$base$p -> $code"; [ "$code" = 200 ] || { echo "::error::$base$p returned $code"; fail=1; }
             done

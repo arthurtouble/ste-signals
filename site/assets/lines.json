@@ -1,0 +1,14 @@
+{
+  "lines": [
+    {"key": "inflation", "name": "Inflation", "main": "core_pce", "first": ["core_pce", "core_pce_3m", "pce", "cpi", "core_cpi", "fwd5y5"], "rest": ["median_cpi", "trim_pce", "sticky", "shelter", "supercore", "ahe", "eci", "wage_tracker", "be5", "mich", "expinf1", "expinf10"]},
+    {"key": "fed", "name": "The Fed", "main": "effr", "first": ["effr", "real_policy", "taylor_gap", "mkt_path", "fed_bs"], "rest": ["fed_share"]},
+    {"key": "growth", "name": "Growth and Jobs", "main": "unrate", "first": ["unrate", "payrolls", "claims", "openings", "gdpnow"], "rest": ["sahm", "dsr", "home_income"]},
+    {"key": "stress", "name": "Market Stress", "main": "hy", "first": ["hy", "vix", "nfci", "stlfsi", "ebp"], "rest": ["sloos", "discount", "epu", "gpr"]},
+    {"key": "stocks", "name": "Stocks", "main": "spx", "first": ["spx", "acwi", "cape", "ecy", "spx_gold"], "rest": ["stock_bond"]},
+    {"key": "liquidity", "name": "Liquidity", "main": "m2", "first": ["m2", "net_liq", "reserves", "bank_credit", "m2_real"], "rest": ["m2_level", "corp_debt", "mortgage", "tga", "stables", "dollar", "usd_share"]},
+    {"key": "debt", "name": "Government Debt", "main": "interest_receipts", "first": ["interest_receipts", "debt_gdp", "deficit", "real10", "term_premium"], "rest": ["interest_defense", "debt_public_gdp", "debt_penny", "avg_rate_gap", "real_tbill", "bill_share", "auction", "debt_headroom", "foreign_share"]},
+    {"key": "gold", "name": "Gold", "main": "gold", "first": ["gold", "btc_gold", "homes_gold", "commod", "oil"], "rest": ["gold_real", "cb_gold", "copper"]}
+  ],
+  "groups": {"inflation": "inflation", "fed": "fed", "treasury": "debt", "money": "liquidity", "global": "liquidity", "debt": "debt", "scarce": "gold", "playbook": "stocks"},
+  "hidden": ["cpi_long"]
+}
