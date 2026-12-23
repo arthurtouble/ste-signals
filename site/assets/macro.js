@@ -575,7 +575,7 @@
 
   // ---------- the five regime tiles at the top of the front page
   var cap1 = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
-  var short = function (d) { return day(d).replace(/ 20\d\d$/, ''); };
+  var short = function (d) { return day(d).replace(/,? 20\d\d$/, ''); };
   function tilesCard(M, by, L) {
     var P = L.pieces || {}, last = (L.changes || {}).last || {}, F = M.fed || {};
     var val = function (id) { return by[id] ? by[id].value : null; };
@@ -704,7 +704,7 @@
     var mv = M.indicators.filter(function (i) { return FRONT.indexOf(i.id) < 0 && !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
       .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return a.z.rank - b.z.rank || Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
     if (mv.length) {
-      var h2 = el('h2', null, 'Biggest Moves in the Macro Data'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
+      var h2 = el('h2', null, 'Biggest Moves'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
       var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
       mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, '1-year move bigger than ' + Math.round(100 * (1 - x.z.rank)) + '% of those since ' + x.z.since)); });
     }
