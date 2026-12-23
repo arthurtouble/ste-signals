@@ -669,19 +669,62 @@
     return ul;
   }
   var WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-  function oddsBlock(O) {
-    var c = el('div', 'oddsnow'), hi = 0;
+  // The outlook: a line for each asset whose odds stand out, then one row that shows the rest
+  function outlook(O) {
+    var K = O.kpis || {}, box = el('div', 'lines'), rest = [], rows = {};
+    var inK = function (k, a) { return (K[k] || []).indexOf(a.name) >= 0; };
     O.assets.forEach(function (a) {
-      var is = false;
-      [['bottom', 'higher'], ['top', 'lower']].forEach(function (x) {
-        var o = a[x[0]]; if (!o || o.est - o.base < 0.10) return;
-        var p = el('p'); p.appendChild(el('b', null, a.name + ': ' + Math.round(100 * o.est) + '%')); p.appendChild(document.createTextNode(' chance of being ' + x[1] + ' in a year. Normally ' + Math.round(100 * o.base) + '%.')); c.appendChild(p); is = true;
-      });
-      if (is) hi++;
+      var top = inK('tops', a), up = inK('elevated', a), r = rows[a.key] = assetRow(a, top, up);
+      if (!top && !up) { r.hidden = true; rest.push(r); }
     });
-    var n = O.assets.length - hi; if (n) c.appendChild(el('p', hi ? 'cap' : '', (hi ? (WORDS[n] || n) + ' other asset' + (n > 1 ? 's are' : ' is') : 'All ' + n + ' assets are') + ' near normal.'));
-    var a = el('a', 'go', 'Market outlook'); a.href = 'outlook'; c.appendChild(a);
-    return c;
+    O.assets.forEach(function (a) { if (!rows[a.key].hidden) box.appendChild(rows[a.key]); });
+    var out = box.children.length, more = el('button', 'restrow'), n = rest.length;
+    if (n) {
+      more.type = 'button'; more.setAttribute('aria-expanded', 'false');
+      more.appendChild(el('b', 'ln', out ? (WORDS[n] || n) + ' other' + (n > 1 ? 's' : '') + ' near normal' : 'All ' + n + ' assets near normal'));
+      more.appendChild(el('span', 'names', O.assets.filter(function (a) { return rows[a.key].hidden; }).map(function (a) { return a.name; }).join(', ')));
+      more.appendChild(caret()); box.appendChild(more);
+      more.addEventListener('click', function () { setRest(more.getAttribute('aria-expanded') !== 'true'); });
+    }
+    rest.forEach(function (r) { box.appendChild(r); });
+    function setRest(on) { more.setAttribute('aria-expanded', on); rest.forEach(function (r) { r.hidden = !on; }); }
+    box.openAt = function (key) { var r = rows[key]; if (!r) return; if (rest.indexOf(r) >= 0) setRest(true); r.open = true; r.scrollIntoView({block: 'start'}); };
+    return box;
+  }
+  var pc = function (v) { return Math.round(100 * v) + '%'; };
+  var within = function (h) { return {'52 weeks': 'in a year', '26 weeks': 'in 6 months', '13 weeks': 'in 3 months'}[h] || 'in ' + h; };
+  function oddsBar(o, tone) {
+    var bar = el('div', 'bar'), f = el('span'), r = el('b'), t = el('i');
+    f.style.width = 100 * o.est + '%'; f.style.background = tone; r.style.left = 100 * o.lo + '%'; r.style.width = 100 * (o.hi - o.lo) + '%'; t.style.left = 'calc(' + 100 * o.base + '% - 1px)';
+    bar.appendChild(f); bar.appendChild(r); bar.appendChild(t); return bar;
+  }
+  function assetRow(a, top, up) {
+    var o = top ? a.top : a.bottom, d = el('details', 'line'); d.id = 'outlook-' + a.key;
+    var h = el('summary'), n = el('b', 'ln', a.name), sub = a.sub ? a.sub.split(' ')[0] : ''; if (sub) n.appendChild(el('small', null, sub)); h.appendChild(n);
+    var st = el('span', 'ls t-' + (top ? 'bad' : up ? 'ok' : 'off')); st.appendChild(el('b', null, o ? o.read : 'No odds')); if (o) st.appendChild(el('small', null, top ? 'top odds' : 'bottom odds')); h.appendChild(st);
+    var k = el('span', 'lk'); if (o) { k.appendChild(el('b', null, pc(o.est))); k.appendChild(el('small', null, 'odds it’s ' + (top ? 'lower ' : 'higher ') + within(o.horizon) + ', normally ' + pc(o.base))); } h.appendChild(k);
+    var g = el('span', 'lg'); if (o) g.appendChild(oddsBar(o, top ? 'var(--danger)' : up ? 'var(--positive)' : 'var(--border-strong)')); h.appendChild(g); h.appendChild(caret()); d.appendChild(h);
+    d.addEventListener('toggle', function () { if (d.open && d.children.length < 2) d.appendChild(assetBody(a, top)); });
+    return d;
+  }
+  function assetBody(a, top) {
+    var c = el('div', 'lbody obody'), q = a.quote, o = top ? a.bottom : a.top, bits = [];
+    var price = function (v) { return (a.key === 'spx' ? '' : '$') + num(v, v >= 1000 ? 0 : 2); };
+    var off = function (v, what) { return num(Math.abs(v), 0) + '% ' + (v < 0 ? 'below' : 'above') + ' its ' + what; };
+    if (q) bits.push(price(q.price) + ', ' + (q.chg_pct < 0 ? 'down ' : 'up ') + num(Math.abs(q.chg_pct), 2) + '% on ' + short(q.as_of)); else if (a.price != null) bits.push(price(a.price) + ' on ' + short(a.price_as_of));
+    if (a.dd) bits.push(Math.round(a.dd.pct) ? off(a.dd.pct, a.dd.basis) : 'at its ' + a.dd.basis);
+    if (a.trend) bits.push(off(a.trend.pct, a.ma + ' average'));
+    var p = el('p', 'what', bits.join('. ').replace(/\. (\d)/, '. It is $1').replace(/\. (?=\d+% (?:above|below) its \d)/, ' and ') + '.'); c.appendChild(p);
+    if (o) c.appendChild(el('p', 'what', (top ? 'Bottom' : 'Top') + ' odds are ' + o.read.toLowerCase() + ': ' + pc(o.est) + ' that it’s ' + (top ? 'higher ' : 'lower ') + within(o.horizon) + ', normally ' + pc(o.base) + '.'));
+    var pace = a.pacing; if (pace && pace.in_corr) c.appendChild(el('p', 'what', 'A correction began on ' + short(pace.corr_start) + (pace.confirmed ? ' and the rebound is confirmed.' : '. The rebound isn’t confirmed: it needs a follow-through day or a close above ' + num(pace.need, 0) + '.')));
+    var t = el('table', 'ste-table itab sigtab'), tb = el('tbody'), ord = {on: 0, near: 1, off: 2}; t.innerHTML = '<thead><tr><th>Signal</th><th class="num">Now</th><th class="num"><span class="sr-only">Status</span></th></tr></thead>'; t.appendChild(tb);
+    a.signals.slice().sort(function (x, y) { return ord[x.status] - ord[y.status] || (x.side === 'top') - (y.side === 'top'); }).forEach(function (x) {
+      var tr = el('tr', x.status), n = el('td', null, x.name); if (x.edge) n.appendChild(el('span', 'edge', 'Edge'));
+      n.appendChild(el('small', null, (x.side === 'top' ? 'Top' : 'Bottom') + ' signal: ' + x.trigger.replace(/ \(while on\)/, '').replace(/(\d)-(\d)/g, '$1 to $2').replace(/(^|\s)-(?=\d)/g, '$1−'))); tr.appendChild(n);
+      var v = el('td', /\d/.test(x.value) ? 'num' : 'num words', String(x.value || '').replace(/ \(.*\)$/, '').replace(/^-/, '−')); v.title = x.value || ''; tr.appendChild(v);
+      tr.appendChild(el('td', 'num st', {on: 'On', near: 'Near', off: 'Off'}[x.status])); tb.appendChild(tr);
+    });
+    c.appendChild(t); return c;
   }
   // one line on top: each label in a short sentence (the same as read_line() in pipeline/prerender.py)
   function readLine(P) {
@@ -696,7 +739,7 @@
   }
 
   // footnotes, like the Briefing's: a few short lines whose terms open the rule on hover or tap
-  function notes(M) {
+  function notes(M, O) {
     var box = $('notes'); if (!box) return;
     var R = M.rules || {};
     var term = function (word, tipTxt) { var sp = el('span', 'g', word); sp.tabIndex = 0; sp.dataset.tip = tipTxt; return sp; };
@@ -712,6 +755,11 @@
       ['regime', R.state], ['inflation', bands ? bands + ' (core PCE over 12 months). Inflation charts are shaded with the same bands.' : ''], ['direction', R.inflation_direction],
       ['policy', R.policy_stance], ['growth', R.growth], ['stress', R.stress], ['sell-offs', R.selloff], ['Taylor rule', R.taylor],
       ['stocks and bonds', R.stock_bond]]);
+    if (O && O.assets) line('Outlook odds are past frequencies, not forecasts: ', [
+      ['odds', 'How often the asset was higher (bottom odds) or lower (top odds) over the same period after past readings like today\'s, adjusted for sample size.'],
+      ['bar', 'The fill is today\'s odds, the tick is the normal rate on any day, and the thin line is the range the odds fall in 80% of the time.'],
+      ['signals', 'Each tested signal is on (firing), near (close to firing) or off. Edge: it held up after correcting for all 270 tests run.'],
+      ['sources', 'FRED, CFTC, Coin Metrics, Checkonchain, Twelve Data, FMP and Yahoo Finance.' + ((O.data_notes || {}).carried || []).concat((O.data_notes || {}).failed || []).slice(0, 1).map(function () { return ' Some inputs are carried forward today.'; }).join('')]]);
     var fails = M.indicators.filter(function (i) { return i.status === 'carried' || i.status === 'failed'; }), flg = M.indicators.filter(function (i) { return i.checks && i.checks.length; });
     // only say something about today's data when something is wrong: a failed source or a flagged value
     // (a reading that is merely late says so under its own chart)
@@ -743,17 +791,17 @@
     var rows = {}, box = el('div', 'lines');
     C.lines.forEach(function (L) { box.appendChild(rows[L.key] = lineRow(L, M, by)); });
     Q.appendChild(box);
-    var two = el('div', 'under'), a = el('section'), b = el('section');
-    a.appendChild(el('h2', null, 'Next')); a.appendChild(nextList(M)); two.appendChild(a);
-    if (O && O.assets) { b.appendChild(el('h2', null, 'Odds')); b.appendChild(oddsBlock(O)); two.appendChild(b); }
-    Q.appendChild(two);
-    notes(M);
+    var look = null;
+    if (O && O.assets) { var oh = el('h2', null, 'Outlook'); oh.id = 'outlook'; Q.appendChild(oh); Q.appendChild(look = outlook(O)); }
+    Q.appendChild(el('h2', null, 'Next')); Q.appendChild(nextList(M));
+    notes(M, O);
     var sn = $('snapshot'); if (sn) sn.remove(); // the plain-text readings for crawlers (pipeline/prerender.py)
 
     // #fed opens a line, #fed/i-effr opens it at that indicator; the old tab names (#treasury, #money, #scarce...) still work
     function go() {
       var h = location.hash.slice(1).split('/'), id = (h[1] || '').replace(/^i-/, '');
       if (h[0] === 'notes' || h[0] === 'method') { $('notes').scrollIntoView(); return; }
+      if (h[0] === 'outlook') { if (look) { $('outlook').scrollIntoView(); if (h[1]) look.openAt(h[1]); } return; }
       var r = rows[home[id]] || rows[h[0]] || rows[C.groups[h[0]]]; if (r) r.openAt(id);
     }
     C.lines.forEach(function (L) { rows[L.key].querySelector('summary').addEventListener('click', function () { var opening = !rows[L.key].open; history.replaceState(null, '', opening ? '#' + L.key : location.pathname + location.search); }); });

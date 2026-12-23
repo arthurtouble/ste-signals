@@ -2,8 +2,8 @@
 
 The pages draw everything with JavaScript from site/data/*.json, so a crawler that doesn't run scripts (GPTBot, ClaudeBot,
 PerplexityBot and most AI fetchers) would see only "Loading…". Just before each deploy this script fills the lede and the
-`<!-- snapshot -->` marker in index.html and outlook.html (and stamps the data date into sitemap.xml) with the same readings the page draws: the regime
-labels, every indicator's latest value and the odds on Macro, the odds by asset on Outlook. Browsers hide it (the
+`<!-- snapshot -->` marker in index.html (and stamps the data date into sitemap.xml) with the same readings the page
+draws: the regime labels, every indicator's latest value and the odds by asset. Browsers hide it (the
 `js` class on <html>) and the scripts remove it once they have drawn the page; if the data fails to load, it shows.
 
 Runs in the workflow only (update.yml before deploy, preview.yml before upload); the edited HTML is deployed, never
@@ -60,9 +60,9 @@ def odds_item(a):
     return f"<li>{line}</li>"
 
 
-def odds_html(latest, lead=True):
+def odds_html(latest):
     out = []
-    if lead and latest.get("takeaway"):
+    if latest.get("takeaway"):
         out.append(f"<p>{E(latest['takeaway'])}</p>")
     out.append("<ul>" + "".join(odds_item(a) for a in latest.get("assets") or []) + "</ul>")
     return "".join(out)
@@ -167,8 +167,6 @@ def main():
     if macro or latest:
         read = read_line((macro.get("look") or {}).get("pieces") or {})
         fill("index.html", "headline", read, today_html(macro, latest) + macro_html(macro), when)
-    if latest:
-        fill("outlook.html", "takeaway", latest.get("takeaway", ""), odds_html(latest, lead=False), when)
     stamp_sitemap(latest.get("data_date") or (macro.get("generated_at") or "")[:10])
 
 

@@ -72,7 +72,7 @@ def odds_events(names):
                 name = names.get(asset, asset)
                 title = (f"{name} {side} odds back to normal" if now == "normal"
                          else f"{name} {side} odds turn {now}")
-                out.append({"date": day, "title": title, "url": URL + "outlook",
+                out.append({"date": day, "title": title, "url": URL + "#outlook",
                             "text": f"{pct(est)} against {pct(base)} normally, up from {was}." if est > base
                             else f"{pct(est)} against {pct(base)} normally, was {was}."})
     return out
@@ -125,7 +125,7 @@ def main():
         if latest.get("takeaway"):
             out += [latest["takeaway"], ""]
         out += [odds_line(a) for a in latest["assets"]] + [""]
-    out += ["## Pages", "", f"- [Macro]({URL})", f"- [Market outlook]({URL}outlook)",
+    out += ["## Pages", "", f"- [Macro and market outlook]({URL})",
             f"- [Evidence and data status]({URL}evidence)", ""]
     with open(os.path.join(DATA, "today.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out))
