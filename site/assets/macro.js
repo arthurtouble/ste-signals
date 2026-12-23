@@ -575,7 +575,7 @@
 
   // ---------- the five regime tiles at the top of the front page
   var cap1 = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
-  var short = function (d) { return day(d).replace(/ 20\d\d$/, ''); };
+  var short = function (d) { return day(d).replace(/,? 20\d\d$/, ''); };
   function tilesCard(M, by, L) {
     var P = L.pieces || {}, last = (L.changes || {}).last || {}, F = M.fed || {};
     var val = function (id) { return by[id] ? by[id].value : null; };
