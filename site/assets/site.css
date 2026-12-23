@@ -492,7 +492,5 @@ h2.sub { margin: var(--space-12) 0 var(--space-4); }
 .snapshot ul { margin: 0; padding-left: 20px; }
 .snapshot li { margin: 4px 0; }
 
-/* Charter for every word, Satoshi for figures: prices, table numbers, chart axes, dates and times (Al, December 23, 2026;
-   the fonts come from ste-tokens.css). Archivo Expanded only in the logo. Numbers inside a sentence stay in Charter. */
-.fig, td.num, .sv, .readout, .sc-lab, .ac-h > div.cap, .ahead .ad, #fresh, .chart text, .chartbox text { font-family: var(--font-number); }
+/* Charter for everything, numbers included (Al, December 23, 2026; it comes from ste-tokens.css). Archivo Expanded only in the header. */
 .tabs button, .chips button, .morebtn { font-family: var(--font-interface); }
