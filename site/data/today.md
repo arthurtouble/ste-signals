@@ -36,7 +36,5 @@ Bottom odds are elevated for Bitcoin; the rest are near normal. No tested top si
 
 ## Pages
 
-- [Today](https://ste.fund/dashboard/)
-- [Macro](https://ste.fund/dashboard/macro)
-- [Market outlook](https://ste.fund/dashboard/outlook)
+- [Macro and market outlook](https://ste.fund/dashboard/)
 - [Evidence and data status](https://ste.fund/dashboard/evidence)
