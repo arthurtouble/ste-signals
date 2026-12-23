@@ -28,14 +28,14 @@
       default: return num(v, n);
     }
   }
-  var ABS = {payrolls: 1, fed_bs: 1, discount: 1, homes_gold: 1};
+  var ABS = {vix: 1, payrolls: 1, fed_bs: 1, discount: 1, homes_gold: 1};
   function chg(i, ref) {
     if (i.value == null || ref == null) return null;
     if (ABS[i.id] || ref <= 0 || i.value <= 0) {
       var a = i.value - ref; if (Math.abs(a) < Math.pow(10, -(i.dec || 0)) / 2) return 'unchanged';
       return (a >= 0 ? '+' : '−') + fmt(Math.abs(a), i.unit === '%' ? 'pts' : i.unit, i.dec) + (i.unit === '%' ? ' pts' : '');
     }
-    if (i.unit === '%' || i.unit === 'pts' || i.unit === 'index' && Math.abs(ref) < 20) { var d = i.value - ref; if (Math.abs(d) < 0.005) return 'unchanged'; return (d >= 0 ? '+' : '−') + num(Math.abs(d), Math.min(2, Math.max(1, i.dec))) + ' pts'; }
+    if (i.unit === '%' || i.unit === 'pts' || i.unit === 'index' && Math.abs(ref) < 20) { var d = i.value - ref; if (Math.abs(d) < Math.pow(10, -Math.min(2, Math.max(1, i.dec))) / 2) return 'unchanged'; return (d >= 0 ? '+' : '−') + num(Math.abs(d), Math.min(2, Math.max(1, i.dec))) + ' pts'; }
     var p = 100 * (i.value / ref - 1); if (Math.abs(p) < 0.05) return 'unchanged'; return (p >= 0 ? '+' : '−') + num(Math.abs(p), 1) + '%';
   }
 
@@ -113,9 +113,6 @@
   function tc(t) { return String(t).split(' ').map(function (w, i, a) { if (!w || /[A-Z]/.test(w)) return w; if (i && !/:$/.test(a[i - 1]) && SMALL.test(w)) return w; return w.charAt(0).toUpperCase() + w.slice(1); }).join(' '); }
   function lab(title, tip) { var d = el('div', 'lab', tc(title)); if (tip) d.appendChild(info(tip)); return d; }
 
-  // tooltips live in tips.js (shared by Today, Macro and Outlook)
-  function hide() { if (window.steTips) window.steTips.hide(); }
-
   // ---------- inflation bands (the same rule as the regime label)
   var BANDS = [[null, 2, 'Below target'], [2, 3, 'Near target'], [3, 5, 'Elevated'], [5, null, 'High']];
   var BCOL = {'Below target': 'var(--chart-2)', 'Near target': 'var(--positive)', 'Elevated': 'var(--chart-4)', 'High': 'var(--danger)'};
@@ -139,28 +136,15 @@
     }
   }
 
-  function spark(rows, opts) {
-    opts = opts || {};
-    var W = 300, H = opts.h || 46, svg = s('svg', {viewBox: '0 0 ' + W + ' ' + H, class: 'spark', preserveAspectRatio: 'none', 'aria-hidden': 'true'});
-    svg.style.height = H + 'px';
-    if (!rows || rows.length < 2) return svg;
-    var v = rows.map(function (r) { return r[1]; }).filter(function (x) { return x != null; });
-    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
-    if (hi === lo) { hi += 1; lo -= 1; }
-    var t0 = Date.parse(rows[0][0]), t1 = Date.parse(rows[rows.length - 1][0]);
-    var x = function (d) { return 2 + (Date.parse(d) - t0) / ((t1 - t0) || 1) * (W - 8); };
-    var y = function (val) { return 3 + (hi - val) / (hi - lo) * (H - 6); };
-    if (opts.bands) shade(svg, rows.filter(function (r) { return r[1] != null; }), x, 0, H, W);
-    if (lo < 0 && hi > 0) svg.appendChild(s('line', {x1: 0, x2: W, y1: y(0), y2: y(0), stroke: 'var(--chart-grid)', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'}));
-    if (opts.ref != null && opts.ref > lo && opts.ref < hi) svg.appendChild(s('line', {x1: 0, x2: W, y1: y(opts.ref), y2: y(opts.ref), stroke: 'var(--muted)', 'stroke-dasharray': '3 3', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke'}));
-    var d = ''; rows.forEach(function (r) { if (r[1] == null) return; d += (d ? 'L' : 'M') + x(r[0]).toFixed(1) + ',' + y(r[1]).toFixed(1); });
-    svg.appendChild(s('path', {d: d, fill: 'none', stroke: opts.bands ? 'var(--chart-baseline)' : 'var(--chart-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke'}));
-    var L = rows[rows.length - 1];
-    svg.appendChild(s('circle', {cx: x(L[0]), cy: y(L[1]), r: 2.6, fill: opts.bands ? 'var(--fg)' : 'var(--c0)'}));
-    var holder = el('div'); holder.appendChild(svg);
-    var pts = rows.filter(function (r) { return r[1] != null; });
-    if (opts.label) STEScrub(svg, W, H, pts.length, function (k) { var r = pts[k]; return {x: x(r[0]), dots: [[y(r[1]), opts.bands ? 'var(--fg)' : 'var(--c0)']], text: opts.label(r)}; });
-    return holder;
+  // the 5-year line beside each row's number
+  function spark(rows) {
+    var W = 300, H = 40, svg = s('svg', {viewBox: '0 0 ' + W + ' ' + H, class: 'spark', preserveAspectRatio: 'none', 'aria-hidden': 'true'});
+    rows = (rows || []).filter(function (r) { return r[1] != null; });
+    if (rows.length < 2) return svg;
+    var t1 = Date.parse(rows[rows.length - 1][0]); rows = rows.filter(function (r) { return Date.parse(r[0]) >= t1 - 5 * 365.25 * 864e5; });
+    var v = rows.map(function (r) { return r[1]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), t0 = Date.parse(rows[0][0]);
+    svg.appendChild(s('path', {d: rows.map(function (r, k) { return (k ? 'L' : 'M') + (2 + (Date.parse(r[0]) - t0) / ((t1 - t0) || 1) * (W - 4)).toFixed(1) + ',' + (3 + (hi - r[1]) / ((hi - lo) || 1) * (H - 6)).toFixed(1); }).join(''), fill: 'none', stroke: 'var(--chart-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke'}));
+    return svg;
   }
 
   var REF = {core_pce: 2, core_pce_3m: 2, pce: 2, cpi: 2, core_cpi: 2, median_cpi: 2, trim_pce: 2, be5: 2, fwd5y5: 2, sticky: 2, openings: 1, sahm: 0.5, stlfsi: 1, nfci: 0, interest_defense: 1};
@@ -168,51 +152,11 @@
   var INF = {cpi: 1, core_pce: 1, core_pce_3m: 1, pce: 1, core_cpi: 1, median_cpi: 1, trim_pce: 1, sticky: 1, shelter: 1, supercore: 1, be5: 1, fwd5y5: 1, mich: 1, expinf1: 1, expinf10: 1};
   var STATUS = {ok: '', stale: 'older than usual', carried: 'source failed, last value carried', failed: 'no data yet'};
   var CHECKMSG = 'flagged by our data check, being verified';
-  var PRI = {A: 'Priority A: central to the STE thesis.', B: 'Priority B: useful context for the thesis.', C: 'Priority C: background, checked less often.'};
-  var HIDE = {cpi_long: 1};
-  var NOMOVE = {gold_real: 1}; // same number as the gold price // drawn as the long regime chart instead of a card
 
-  function changes(i) { var p = []; var a = chg(i, i.prev); if (a) p.push(a + ' on prior'); var b = chg(i, i.year_ago); if (b) p.push(b + ' on a year ago'); return p.join(' · '); }
-  function nameRow(i, withPri) {
-    var top = el('div', 'top'), nm = el('span', 'nm', i.name);
-    nm.appendChild(info(i.what + (i.note && i.note.length > 8 ? ' ' + i.note : '')));
-    top.appendChild(nm);
-    if (withPri) { var p = el('span', 'pri ' + i.pri, i.pri); p.dataset.tip = PRI[i.pri]; p.tabIndex = 0; top.appendChild(p); }
-    return top;
-  }
   // "BLS via FRED (CPIAUCSL)" shows as "BLS via FRED"; the series codes stay in the link's title.
   function srcLabel(t) {
     t = String(t || '').split(';')[0].replace(/\s*\([^)]*\)/g, '').trim();
     return /^Calculated/.test(t) ? 'Calculated from FRED' : t;
-  }
-  function indCard(i) {
-    var c = el('div', 'card ind'); c.id = 'i-' + i.id;
-    c.appendChild(nameRow(i, true));
-    var vr = el('div', 'vrow'); vr.appendChild(el('span', 'val', fmt(i.value, i.unit, i.dec))); vr.appendChild(el('span', 'chg', changes(i))); c.appendChild(vr);
-    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
-    var m = el('div', 'meta');
-    m.appendChild(document.createTextNode((i.date ? period(i.date, i.freq) + ' · ' : '')));
-    var a2 = el('a', null, srcLabel(i.src)); if (a2.textContent !== i.src) a2.title = i.src; a2.href = i.url; a2.target = '_blank'; a2.rel = 'noopener'; m.appendChild(a2);
-    if (i.filled && i.filled.length) { m.appendChild(document.createTextNode(' · ')); var f = el('span', 'g', 'base month filled'); f.tabIndex = 0; f.dataset.tip = 'No data was published for ' + i.filled.map(function (x) { return period(x + '-01', 'm'); }).join(', ') + ' (US government shutdown). It is filled with the geometric mean of the months either side, the same rule the odds pipeline uses.'; m.appendChild(f); }
-    if (i.status && i.status !== 'ok') { m.appendChild(document.createTextNode(' · ')); m.appendChild(el('span', 'st-' + i.status, STATUS[i.status])); }
-    if (i.checks && i.checks.length) { m.appendChild(document.createTextNode(' · ')); var fl = el('span', 'st-stale', CHECKMSG); fl.dataset.tip = i.checks.join('. '); fl.tabIndex = 0; m.appendChild(fl); }
-    c.appendChild(m);
-    return gloss(c);
-  }
-  // compact card for the quick look; tapping it opens the indicator in its tab
-  function miniCard(i, go, why) {
-    var c = el('div', 'card ind mini'); c.tabIndex = 0; c.setAttribute('role', 'link');
-    c.appendChild(nameRow(i, false));
-    var vr = el('div', 'vrow'); vr.appendChild(el('span', 'val', fmt(i.value, i.unit, i.dec)));
-    var y = chg(i, i.year_ago); vr.appendChild(el('span', 'chg', y ? y + ' on a year ago' : (i.date ? period(i.date, i.freq) : '')));
-    c.appendChild(vr);
-    if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], h: 38, label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
-    var m = el('div', 'meta', (i.date ? period(i.date, i.freq) : '') + (why ? ' · ' + why : '') + (i.status && i.status !== 'ok' ? ' · ' + STATUS[i.status] : '') + (i.checks && i.checks.length ? ' · ' + CHECKMSG : ''));
-    c.appendChild(m);
-    var open = function () { go(groupOf(i), 'i-' + i.id); };
-    c.addEventListener('click', open);
-    c.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target === c) open(); });
-    return gloss(c);
   }
   // how big the past year's change is against this indicator's own 1-year changes over its chart period
   function surprise(i) {
@@ -478,14 +422,6 @@
   }
   var pc = function (v) { return v == null ? '' : '<span class="' + (v > 0 ? 'up' : v < 0 ? 'dn' : '') + '">' + (v >= 0 ? '+' : '−') + num(Math.abs(v), 1) + '%</span>'; };
 
-  function kpi(labTxt, v, sub, color, sm) {
-    var c = el('div', 'card kpi'); c.appendChild(el('div', 'cap', labTxt));
-    var x = el('div', 'v nog' + (sm ? ' sm' : ''), v); if (color) x.style.color = color; c.appendChild(x);
-    c.appendChild(el('div', 'cap', sub || '')); return gloss(c);
-  }
-
-
-
   // ---------- Treasury watch
   function refundingCard(T) {
     var R = T.refunding, c = el('div', 'card');
@@ -496,7 +432,7 @@
     add('<b>Next refunding:</b> ' + day(R.next) + (dd >= 0 ? ' · in ' + dd + ' days' : ''));
     R.lines.forEach(function (x) { add(x); });
     if (T.debt_limit) { var L = T.debt_limit; add('<b>Debt limit:</b> $' + num(L.limit_tn, 3) + ' trillion; $' + num(L.headroom_tn, 2) + ' trillion of room left on ' + day(L.as_of)); }
-    if (T.buybacks) add('<b>Buybacks since ' + day(T.buybacks.since).replace(/ 20\d\d$/, '') + ':</b> $' + num(T.buybacks.since_refunding_bn, 1) + ' billion accepted');
+    if (T.buybacks) add('<b>Buybacks since ' + day(T.buybacks.since).replace(/,? 20\d\d$/, '') + ':</b> $' + num(T.buybacks.since_refunding_bn, 1) + ' billion accepted');
     c.appendChild(ul);
     var a = el('a', 'more', 'Statement of ' + day(R.last)); a.href = R.url; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a);
     return gloss(c);
@@ -514,7 +450,7 @@
     var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
     var h = '<thead><tr><th>Maturity</th><th class="desk">Date</th><th class="r desk">Size</th><th class="r">Bid-to-cover</th><th class="r">Foreign</th><th class="r">Dealers</th><th class="r desk">Yield</th></tr></thead><tbody>';
     T.auctions.latest.forEach(function (a) {
-      h += '<tr><td><b>' + a.term + '-year</b><div class="cap mob">' + day(a.date).replace(/ 20\d\d$/, '') + '</div></td><td class="desk">' + day(a.date) + '</td><td class="num desk">$' + num(a.size_bn, 0) + 'bn</td><td class="num">' + vsAvg(a.btc, a.btc_avg, a.n_prev, 'x', true) + '</td><td class="num">' + vsAvg(a.indirect, a.indirect_avg, a.n_prev, '%', true) + '</td><td class="num">' + vsAvg(a.dealers, a.dealers_avg, a.n_prev, '%', false) + '</td><td class="num desk">' + (a.yield == null ? '' : num(a.yield, 3) + '%') + '</td></tr>';
+      h += '<tr><td><b>' + a.term + '-year</b><div class="cap mob">' + day(a.date).replace(/,? 20\d\d$/, '') + '</div></td><td class="desk">' + day(a.date) + '</td><td class="num desk">$' + num(a.size_bn, 0) + 'bn</td><td class="num">' + vsAvg(a.btc, a.btc_avg, a.n_prev, 'x', true) + '</td><td class="num">' + vsAvg(a.indirect, a.indirect_avg, a.n_prev, '%', true) + '</td><td class="num">' + vsAvg(a.dealers, a.dealers_avg, a.n_prev, '%', false) + '</td><td class="num desk">' + (a.yield == null ? '' : num(a.yield, 3) + '%') + '</td></tr>';
     });
     t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
     var a2 = el('a', 'meta', 'US Treasury Fiscal Data: auction results'); a2.href = 'https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/'; a2.target = '_blank'; a2.rel = 'noopener'; c.appendChild(a2);
@@ -525,18 +461,59 @@
     c.appendChild(lab('Recent buybacks', 'The Treasury buys back older, less traded bonds, for liquidity support (to make the market work better) or for cash management. Accepted: the amount bought, out of what dealers offered.'));
     var tw = el('div', 'tw'), t = el('table', 'nc ste-table');
     var h = '<thead><tr><th>Date</th><th>Bucket</th><th class="r">Accepted</th></tr></thead><tbody>';
-    T.buybacks.recent.slice(0, 6).forEach(function (o) { h += '<tr><td>' + day(o.date).replace(/ 20\d\d$/, '') + '</td><td>' + (o.bucket || '') + '<div class="cap">' + (o.type || '') + '</div></td><td class="num">$' + num(o.accepted_bn, 2) + 'bn <span class="cap">of ' + num(o.offered_bn, 1) + '</span></td></tr>'; });
+    T.buybacks.recent.slice(0, 6).forEach(function (o) { h += '<tr><td>' + day(o.date).replace(/,? 20\d\d$/, '') + '</td><td>' + (o.bucket || '') + '<div class="cap">' + (o.type || '') + '</div></td><td class="num">$' + num(o.accepted_bn, 2) + 'bn <span class="cap">of ' + num(o.offered_bn, 1) + '</span></td></tr>'; });
     t.innerHTML = h + '</tbody>'; tw.appendChild(t); c.appendChild(tw);
     return c;
   }
 
-  // ---------- front page (index.html): what changed, odds and tested signals, markets, the macro picture, the next 14 days
+  // ---------- the chart inside an open line: one indicator, large
+  function bigChart(box, i) {
+    box.innerHTML = '';
+    var pts = (i.spark || []).filter(function (r) { return r[1] != null; }), W = Math.round(box.clientWidth);
+    if (pts.length < 2 || !W) return;
+    var narrow = W < 500, H = narrow ? 210 : 270, m = {t: 20, r: narrow ? 50 : 58, b: 28};
+    var v = pts.map(function (r) { return r[1]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v);
+    if (hi === lo) { hi += 1; lo -= 1; }
+    var raw = (hi - lo) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(function (k) { return k * mag; }).filter(function (k) { return k >= raw * 0.999; })[0];
+    lo = Math.floor(lo / step + 1e-9) * step; hi = Math.ceil(hi / step - 1e-9) * step;
+    var dec = Math.max(0, Math.min(3, step >= 1 && step % 1 === 0 ? 0 : Math.ceil(-Math.log10(step)) + (/^2\.?5/.test((step / mag).toString()) ? 1 : 0)));
+    var t0 = Date.parse(pts[0][0]), t1 = Date.parse(pts[pts.length - 1][0]);
+    var x = function (d) { return (Date.parse(d) - t0) / (t1 - t0) * (W - m.r); }, y = function (q) { return m.t + (hi - q) / (hi - lo) * (H - m.t - m.b); };
+    var svg = s('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': i.name + ', latest ' + fmt(i.value, i.unit, i.dec)});
+    if (INF[i.id]) shade(svg, pts, x, m.t, H - m.t - m.b, W - m.r);
+    for (var g = lo; g <= hi + step / 9; g += step) {
+      svg.appendChild(s('line', {x1: 0, x2: W, y1: y(g), y2: y(g), stroke: 'var(--chart-grid)'}));
+      var tx = s('text', {x: W, y: y(g) - 5, 'text-anchor': 'end', class: 'val'}); tx.textContent = fmt(Math.abs(g) < step / 1e6 ? 0 : g, i.unit, dec).replace(/ oz$| t$/, ''); svg.appendChild(tx);
+    }
+    var ref = REF[i.id]; if (ref != null && ref > lo && ref < hi) svg.appendChild(s('line', {x1: 0, x2: W - m.r, y1: y(ref), y2: y(ref), stroke: 'var(--muted)', 'stroke-dasharray': '4 4'}));
+    var y0 = +pts[0][0].slice(0, 4), y1 = +pts[pts.length - 1][0].slice(0, 4), span = (t1 - t0) / (365.25 * 864e5);
+    var ys = span > 20 ? 5 : span > 9 ? (narrow ? 5 : 3) : span > 5.5 ? 2 : 1;
+    var tick = function (iso, txt) { var xx = x(iso); if (xx < 16 || xx > W - m.r - 8) return; var t = s('text', {x: xx, y: H - 7, 'text-anchor': 'middle', class: 'yr'}); t.textContent = txt; svg.appendChild(t); };
+    if (span < 1.6) for (var q = 0; q < 24; q += 3) { var mo = ('0' + (q % 12 + 1)).slice(-2), iso = (y0 + Math.floor(q / 12)) + '-' + mo + '-01'; if (Date.parse(iso) >= t0 && Date.parse(iso) <= t1) tick(iso, period(iso, 'm')); }
+    else for (var yr = Math.ceil(y0 / ys) * ys; yr <= y1; yr += ys) if (Date.parse(yr + '-01-01') >= t0) tick(yr + '-01-01', yr);
+    svg.appendChild(s('line', {x1: 0, x2: W, y1: H - m.b, y2: H - m.b, stroke: 'var(--chart-baseline)', 'stroke-width': 1.5}));
+    svg.appendChild(s('path', {d: pts.map(function (r, k) { return (k ? 'L' : 'M') + x(r[0]).toFixed(1) + ',' + y(r[1]).toFixed(1); }).join(''), fill: 'none', stroke: 'var(--chart-1)', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}));
+    var L = pts[pts.length - 1]; svg.appendChild(s('circle', {cx: x(L[0]), cy: y(L[1]), r: 4, fill: 'var(--chart-1)'}));
+    box.appendChild(svg);
+    window.STEScrub(svg, W, H, pts.length, function (k) { var r = pts[k]; return {x: x(r[0]), dots: [[y(r[1]), 'var(--chart-1)']], text: period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec)}; });
+  }
+  function aboutIndicator(i, extra) {
+    var c = el('div'), p = el('p', 'what', i.what + (extra ? ' ' + extra : '')); c.appendChild(p);
+    var z = surprise(i); if (z && z.rank <= 0.1) p.appendChild(document.createTextNode(' Its 1-year change is bigger than ' + Math.min(99, Math.round(100 * (1 - z.rank))) + '% of those since ' + z.since + '.'));
+    var m = el('p', 'meta', i.date ? period(i.date, i.freq) + ' · ' : ''), a = el('a', null, srcLabel(i.src)); a.title = i.src; a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; m.appendChild(a);
+    var add = function (cls, txt, tipTxt) { m.appendChild(document.createTextNode(' · ')); var x = el('span', cls, txt); if (tipTxt) { x.tabIndex = 0; x.dataset.tip = tipTxt; } m.appendChild(x); };
+    if (i.filled && i.filled.length) add('g', 'base month filled', 'No data was published for ' + i.filled.map(function (x) { return period(x + '-01', 'm'); }).join(', ') + ' (US government shutdown). It is filled with the geometric mean of the months either side, the same rule the odds pipeline uses.');
+    if (i.status && i.status !== 'ok') add('st-' + i.status, STATUS[i.status]);
+    if (i.checks && i.checks.length) add('st-stale g', CHECKMSG, i.checks.join('. '));
+    c.appendChild(m); return gloss(c);
+  }
+
+  // ---------- market moves: 1 week, 1 month and 1 year
   var sgn = function (v, n, unit) { return (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v), n) + (unit || ''); };
   function crossChg(r, v) {
     if (v == null) return '';
     if (r.kind === 'bp') return sgn(Math.round(v), 0, ' bp');
-    if (r.kind === 'pts') return sgn(v, 1);
-    return sgn(v, 1, '%');
+    return sgn(v, 1, r.kind === 'pts' ? '' : '%');
   }
   var UNUSUAL = 0.1;
   // prices: green up, red down; the VIX and credit spreads: red up; yields and the dollar stay neutral
@@ -547,192 +524,181 @@
     if (RISKUP[r.key]) return v > 0 ? 'dn' : 'up';
     return '';
   }
-  function aheadCard(M) {
-    var c = el('div', 'card');
-    c.appendChild(lab('Next 14 days', 'US releases come out at 8:30 AM New York time (1:30 PM UTC in winter). Expected: the Cleveland Fed nowcast for CPI and PCE (month over month). Fed meetings end with a statement at 2 PM New York time.'));
-    var t0 = todayLocal(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), ev = [];
-    var nc = {}; ((M.nowcast || {}).measures || []).forEach(function (m) { nc[m.key] = m; });
-    var exp = function (a, b) { var x = nc[a] && nc[a].next, y = nc[b] && nc[b].next; return x ? 'Expected ' + p2(x.nowcast_m) + (y ? ', core ' + p2(y.nowcast_m) : '') + ' m/m (' + mon(x.month).split(' ')[0] + ' data)' : ''; };
-    ((M.calendar || {}).releases || []).forEach(function (r) {
-      if (!r.next || r.next < t0 || r.next > lim) return;
-      var note = /^CPI/.test(r.name) ? exp('cpi', 'core_cpi') : /^PCE/.test(r.name) ? exp('pce', 'core_pce') : '';
-      ev.push({d: r.next, name: r.name, note: note});
+  function movesCard(X) {
+    var cell = function (r, v) { return '<span class="' + toneCls(r, v) + '">' + crossChg(r, v) + '</span>'; };
+    return gloss(tableCard('Market moves', ['', '1 week', '1 month', '1 year'], X.rows.map(function (r) {
+      var odd = r.m1_rank != null && r.m1_rank <= UNUSUAL;
+      return [r.name + (odd ? '<div class="cap">1-month move bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months</div>' : ''), cell(r, r.w1), odd ? '<b>' + cell(r, r.m1) + '</b>' : cell(r, r.m1), cell(r, r.y1)];
+    }), 'A 1-month move is called out when it is bigger than 90% of 1-month moves over the past 10 years.'));
+  }
+
+  // ---------- the eight lines
+  var cap1 = function (t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
+  var short = function (d) { return day(d).replace(/,? 20\d\d$/, ''); };
+  // the S&P 500, global stocks and the VIX come from the market moves, as indicators like the others
+  function marketIndicators(M) {
+    var X = {}, D = {}; ((M.cross || {}).rows || []).forEach(function (r) { X[r.key] = r; }); ((M.ladder || {}).rows || []).forEach(function (r) { D[r.key] = r; });
+    var make = function (k, name, what, dec, src, url) {
+      var r = X[k]; if (!r) return null;
+      var ago = r.y1 == null ? null : r.kind === 'pct' ? r.value / (1 + r.y1 / 100) : r.value - r.y1, d = D[k];
+      return {id: k, name: name, what: what + (d ? ' ' + num(Math.abs(d.dd), 1) + '% below its high of ' + num(d.high, dec) + ' on ' + day(d.high_date) + '.' : ''), value: r.value, unit: '', dec: dec, freq: 'd', year_ago: ago, date: r.as_of, spark: r.spark, src: src, url: url, status: 'ok', checks: []};
+    };
+    return [make('spx', 'S&P 500', 'Price only, without dividends.', 0, 'Financial Modeling Prep', 'https://site.financialmodelingprep.com/'),
+      make('acwi', 'Global stocks (ACWI)', 'An index fund of stocks from developed and emerging markets. Price only.', 1, 'Twelve Data', 'https://twelvedata.com/'),
+      make('vix', 'VIX', 'Expected S&P 500 volatility over the next 30 days.', 1, 'Cboe via FRED', 'https://fred.stlouisfed.org/series/VIXCLS')].filter(Boolean);
+  }
+  // state word, tone, key number and its label for each line. The words come from the same rules as before (RULES in macro.py)
+  function reading(key, M, by) {
+    var P = (M.look || {}).pieces || {}, F = M.fed || {}, last = ((M.look || {}).changes || {}).last || {};
+    var val = function (id) { return by[id] ? by[id].value : null; }, show = function (id) { return by[id] ? fmt(by[id].value, by[id].unit, by[id].dec) : ''; };
+    var since = function (k) { var c = last[k]; return c && Date.now() - Date.parse(c.date) < 31 * 864e5 ? 'since ' + short(c.date) : ''; };
+    switch (key) {
+      case 'inflation': return {word: P.inflation && P.inflation + (P.inflation_dir ? ', ' + P.inflation_dir : ''), tone: {'Below target': 'ok', 'Near target': 'ok', 'Elevated': 'warn', 'High': 'bad'}[P.inflation], since: since('inflation'), n: show('core_pce'), l: 'core PCE, target 2%'};
+      case 'fed': var t = F.target, lm = F.last_move; return {word: cap1(P.fed_move), tone: {cutting: 'ok', hiking: 'warn'}[P.fed_move], since: since('fed_move'), n: t ? num(t[0], 2) + ' to ' + num(t[1], 2) + '%' : show('effr'), l: lm ? (lm.chg > 0 ? 'raised ' : 'cut ') + num(Math.abs(lm.chg), 2) + ' points on ' + short(lm.date) : 'fed funds'};
+      case 'growth': return {word: cap1(P.growth), tone: {expanding: 'ok', slowing: 'warn', 'recession warning': 'bad'}[P.growth], since: since('growth'), n: show('unrate'), l: 'unemployment'};
+      case 'stress': var v = P.vix, nerv = v != null && v >= 20; return {word: P.stress ? 'Stress' : nerv ? 'Nervous' : 'Calm', tone: P.stress ? 'bad' : nerv ? 'warn' : 'ok', since: since('stress'), n: show('hy'), l: 'high-yield spread'};
+      case 'stocks': var r = ((M.ladder || {}).rows || []).filter(function (x) { return x.key === 'spx'; })[0], so = P.selloff || {}, d = r ? r.dd : null;
+        return {word: so.active ? so.label : d == null ? '' : d > -5 ? 'Near the high' : 'Pullback', tone: d == null ? '' : d > -5 ? 'ok' : d > -10 ? '' : d > -20 ? 'warn' : 'bad', since: since('fall'), n: d == null ? show('spx') : num(d, 1).replace('-', '−') + '%', l: 'S&P 500 from its high'};
+      case 'liquidity': return {n: (val('m2') > 0 ? '+' : '') + show('m2'), l: 'money supply in a year'};
+      case 'debt': return {n: show('interest_receipts'), l: 'of tax receipts go to interest'};
+      default: var g = by.gold, y = g && chg(g, g.year_ago); return {n: show('gold'), l: y ? y + ' in a year' : 'an ounce'};
+    }
+  }
+  // the tables that belong to each line, closed until asked for
+  function extras(key, M) {
+    var T = M.treasury || {}, F = M.fed || {}, N = M.nowcast, o = [], add = function (ok, title, make) { if (ok) o.push([title, make]); };
+    if (key === 'inflation') {
+      add(M.regime, 'Inflation since 1914', function () { return regimeChart(M.regime, {range: 'all'}); });
+      add(N && N.measures, 'Forecasts for the next releases', function () { return nextCard(N, true); });
+      add(N && N.measures, 'Past releases against forecasts', function () { return recordCard(N); });
+    } else if (key === 'fed') {
+      add(F.sep, 'Fed projections', function () { return dotPlot(F); });
+      add(F.yields, 'Rates implied by Treasury yields', function () { return curveCard(F); });
+      add(F.target, 'Meetings and data releases', function () { return fedCard(F, M.calendar); });
+      add(M.statement, 'What changed in the statement', function () { return statementCard(M.statement); });
+      add(M.feeds, 'Speeches and press releases', function () { return feedCard(M.feeds); });
+    } else if (key === 'stress') {
+      add(M.cross, 'Market moves', function () { return movesCard(M.cross); });
+    } else if (key === 'stocks') {
+      add(M.trend, 'Assets above their 40-week average', function () { return gloss(tableCard('Trend', ['Asset', 'Trend', 'vs average', 'Weeks'],
+        M.trend.rows.map(function (r) { return [r.name, '<span class="' + (r.up ? 'up' : 'dn') + '">' + (r.up ? 'Up' : 'Down') + '</span>', pc(r.pct), r.weeks]; }),
+        M.trend.up + ' of ' + M.trend.n + ' in an uptrend. Weeks: how long the current trend has lasted. Weekly closes from Twelve Data, FMP and FRED.')); });
+    } else if (key === 'liquidity') {
+      add(M.world, 'Central bank rates', function () { return tableCard('Rates', ['Country', 'Rate', '12-month change', 'As of'],
+        M.world.rows.map(function (r) { return [r.name, num(r.rate, 2) + '%', r.chg_12m == null ? '' : '<span class="' + (r.chg_12m > 0 ? 'up' : r.chg_12m < 0 ? 'dn' : '') + '">' + (r.chg_12m >= 0 ? '+' : '−') + num(Math.abs(r.chg_12m), 2) + '</span>', r.as_of]; }),
+        M.world.cutting + ' cut over the year, ' + M.world.hiking + ' raised, ' + M.world.holding + ' held. Source: BIS central bank policy rates, end of month.'); });
+      add(M.fx, 'Currencies', function () { return tableCard('Currencies', ['12-month change', 'vs US dollar', 'vs gold'],
+        M.fx.rows.map(function (r) { return [r.name, pc(r.vs_usd_1y), pc(r.vs_gold_1y)]; }), 'Each currency\'s change against the dollar and against gold. Twelve Data.'); });
+    } else if (key === 'debt') {
+      add(T.auctions && T.auctions.latest.length, 'Treasury auctions', function () { return auctionsCard(T); });
+      add(T.refunding, 'Quarterly refunding', function () { return refundingCard(T); });
+      add(T.buybacks && T.buybacks.recent.length, 'Treasury buybacks', function () { return buybacksCard(T); });
+    } else if (key === 'gold') {
+      add(M.units, 'Returns in dollars and in gold', function () { return tableCard('Returns', ['Asset', '1 yr $', '1 yr gold', '5 yr $', '5 yr gold', '10 yr $', '10 yr gold'],
+        M.units.rows.map(function (r) { return [r.name, pc(r.usd_1), pc(r.gold_1), pc(r.usd_5), pc(r.gold_5), pc(r.usd_10), pc(r.gold_10)]; }), 'Price returns, without dividends.'); });
+    }
+    return o;
+  }
+  function caret() { var c = s('svg', {viewBox: '0 0 16 16', class: 'caret', 'aria-hidden': 'true'}); c.appendChild(s('path', {d: 'M3.5 6 8 10.5 12.5 6', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})); return c; }
+  function fold(title, make) {
+    var d = el('details', 'fold'), h = el('summary'); h.appendChild(el('span', null, title)); h.appendChild(caret()); d.appendChild(h);
+    d.addEventListener('toggle', function () {
+      if (!d.open || d.children.length > 1) return;
+      var n = make(), l = n.querySelector('.lab'), b = l && l.querySelector('button.i');
+      n.className = n.className.replace(/\b(card|wide)\b/g, '').trim() + ' foldin';
+      // the fold already says the title; its explanation stays one tap away
+      if (l) { if (b) { var g = el('span', 'g', 'How to read this'); g.tabIndex = 0; g.dataset.tip = b.dataset.tip; var p = el('p', 'meta'); p.appendChild(g); l.replaceWith(p); } else l.remove(); }
+      d.appendChild(n);
     });
-    ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date >= t0 && m.date <= lim) ev.push({d: m.date, name: 'Fed decision', note: m.sep ? 'With new projections and dot plot' : ''}); });
-    var RF = M.treasury && M.treasury.refunding;
-    if (RF && RF.next >= t0 && RF.next <= lim) ev.push({d: RF.next, name: 'Treasury quarterly refunding', note: 'How much long debt comes next quarter'});
+    return d;
+  }
+  function lineRow(L, M, by) {
+    var R = reading(L.key, M, by), main = by[L.main], d = el('details', 'line'); d.id = L.key;
+    var h = el('summary');
+    h.appendChild(el('b', 'ln', L.name));
+    var st = el('span', 'ls t-' + (R.tone || 'neu')); if (R.word) st.appendChild(el('b', null, R.word)); if (R.since) st.appendChild(el('small', null, R.since)); h.appendChild(st);
+    var k = el('span', 'lk'); k.appendChild(el('b', null, R.n)); k.appendChild(el('small', null, R.l + (main && main.checks && main.checks.length ? ', being verified' : ''))); h.appendChild(k);
+    var g = el('span', 'lg'); g.appendChild(spark(main && main.spark)); h.appendChild(g); h.appendChild(caret()); d.appendChild(h);
+    var show = null, stance = ((M.look || {}).pieces || {}).policy;
+    function build() {
+      var body = el('div', 'lbody'), two = el('div', 'ltwo'), fig = el('div', 'lfig'), side = el('div'), ttl = el('h2'), box = el('div', 'chartbox'), about = el('div');
+      fig.appendChild(ttl); fig.appendChild(box); fig.appendChild(about); two.appendChild(fig); two.appendChild(side); body.appendChild(two);
+      var t = el('table', 'ste-table itab'), tb = el('tbody'), cur = null; t.innerHTML = '<thead><tr><th><span class="sr-only">Indicator</span></th><th class="num">Latest</th><th class="num">1 year</th></tr></thead>'; t.appendChild(tb); side.appendChild(t);
+      var rows = {};
+      show = function (id, scroll) {
+        var i = by[id]; if (!i) return; cur = i;
+        if (rows[id] && rows[id].hidden) all();
+        Object.keys(rows).forEach(function (x) { rows[x].classList.toggle('on', x === id); rows[x].querySelector('button').setAttribute('aria-pressed', x === id); });
+        ttl.textContent = i.name; about.innerHTML = ''; about.appendChild(aboutIndicator(i, id === 'real_policy' && stance ? 'By our rule, policy is ' + stance + '.' : '')); bigChart(box, i);
+        if (scroll && (fig.getBoundingClientRect().top < 0 || fig.getBoundingClientRect().top > innerHeight * 0.6)) fig.scrollIntoView({block: 'start', behavior: scroll === 'now' ? 'auto' : 'smooth'});
+      };
+      L.first.concat(L.rest).forEach(function (id) {
+        var i = by[id]; if (!i) return;
+        var tr = el('tr'), td = el('td'), b = el('button', null, i.name); b.type = 'button'; td.appendChild(b);
+        if (i.status === 'carried' || i.status === 'failed' || i.checks && i.checks.length) td.appendChild(el('div', 'cap st-stale', i.checks && i.checks.length ? 'being verified' : STATUS[i.status]));
+        tr.appendChild(td); tr.appendChild(el('td', 'num', fmt(i.value, i.unit, i.dec))); tr.appendChild(el('td', 'num cap', (chg(i, i.year_ago) || '').replace('unchanged', 'no change')));
+        tr.hidden = L.first.indexOf(id) < 0; rows[id] = tr; tb.appendChild(tr);
+        tr.addEventListener('click', function () { show(id, true); });
+      });
+      var n = Object.keys(rows).length, more = el('button', 'morebtn', 'All ' + n + ' indicators'); more.type = 'button';
+      function all() { Object.keys(rows).forEach(function (x) { rows[x].hidden = false; }); more.remove(); }
+      more.addEventListener('click', all); if (L.rest.some(function (x) { return rows[x]; })) side.appendChild(more);
+      var X = extras(L.key, M); if (X.length) { var f = el('div', 'folds'); X.forEach(function (x) { f.appendChild(fold(x[0], x[1])); }); body.appendChild(f); }
+      d.appendChild(body); show(L.main);
+      var w = innerWidth; addEventListener('resize', function () { if (innerWidth === w || !d.open) return; w = innerWidth; bigChart(box, cur); });
+    }
+    d.addEventListener('toggle', function () { if (d.open && !show) build(); });
+    d.openAt = function (id) { d.open = true; if (!show) build(); if (id && by[id]) show(id, 'now'); else d.scrollIntoView({block: 'start'}); };
+    return d;
+  }
+
+  // ---------- next releases and the odds
+  function nextList(M) {
+    var t0 = todayLocal(), lim = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), C = M.calendar || {}, ev = [], nc = {};
+    ((M.nowcast || {}).measures || []).forEach(function (m) { nc[m.key] = m; });
+    var exp = function (k) { var x = nc[k] && nc[k].next; return x && x.nowcast_m != null ? new Date(x.month + '-15T12:00:00Z').toLocaleDateString('en-US', {month: 'long', timeZone: 'UTC'}) + ' core, ' + p2(x.nowcast_m) + ' expected' : ''; };
+    (C.releases || []).forEach(function (r) {
+      if (!r.next || r.next < t0 || r.next > lim) return;
+      ev.push({d: r.next, name: r.name.replace(/ \(.*\)/, ''), note: /^CPI/.test(r.name) ? exp('core_cpi') : /^PCE/.test(r.name) ? exp('core_pce') : ''});
+    });
+    var fm = (C.meetings || []).filter(function (m) { return m.date >= t0; })[0]; if (fm) ev.push({d: fm.date, name: 'Fed decision', note: fm.sep ? 'with new projections' : ''});
+    var RF = (M.treasury || {}).refunding; if (RF && RF.next >= t0 && RF.next <= lim) ev.push({d: RF.next, name: 'Treasury quarterly refunding', note: ''});
     ev.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     var ul = el('ul', 'ahead');
-    if (!ev.length) ul.appendChild(el('li', 'cap', 'No scheduled releases we track in the next 14 days.'));
-    ev.forEach(function (e) {
-      var li = el('li'); var dd = new Date(e.d + 'T12:00:00Z');
-      li.appendChild(el('span', 'ad', e.d === t0 ? 'Today' : dd.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'})));
-      var b = el('span', 'an'); b.appendChild(el('b', null, e.name)); if (e.note) b.appendChild(el('div', 'cap', e.note)); li.appendChild(b); ul.appendChild(li);
+    ev.forEach(function (e) { var li = el('li'); li.appendChild(el('span', 'ad', e.d === t0 ? 'Today' : short(e.d))); var b = el('span', null, e.name); if (e.note) b.appendChild(el('small', null, e.note)); li.appendChild(b); ul.appendChild(li); });
+    return ul;
+  }
+  var WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  function oddsBlock(O) {
+    var c = el('div', 'oddsnow'), hi = 0;
+    O.assets.forEach(function (a) {
+      var is = false;
+      [['bottom', 'higher'], ['top', 'lower']].forEach(function (x) {
+        var o = a[x[0]]; if (!o || o.est - o.base < 0.10) return;
+        var p = el('p'); p.appendChild(el('b', null, a.name + ': ' + Math.round(100 * o.est) + '%')); p.appendChild(document.createTextNode(' chance of being ' + x[1] + ' in a year. Normally ' + Math.round(100 * o.base) + '%.')); c.appendChild(p); is = true;
+      });
+      if (is) hi++;
     });
-    c.appendChild(ul);
-    return gloss(c);
+    var n = O.assets.length - hi; if (n) c.appendChild(el('p', hi ? 'cap' : '', (hi ? (WORDS[n] || n) + ' other asset' + (n > 1 ? 's are' : ' is') : 'All ' + n + ' assets are') + ' near normal.'));
+    var a = el('a', 'go', 'Market outlook'); a.href = 'outlook'; c.appendChild(a);
+    return c;
   }
-
-  // ---------- the five regime tiles at the top of the front page
-  var cap1 = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
-  var short = function (d) { return day(d).replace(/,? 20\d\d$/, ''); };
-  function tilesCard(M, by, L) {
-    var P = L.pieces || {}, last = (L.changes || {}).last || {}, F = M.fed || {};
-    var val = function (id) { return by[id] ? by[id].value : null; };
-    var g = el('div', 'tiles');
-    var tile = function (key, title, tone, label, value, sub, tip) {
-      var t = el('div', 'tile t-' + tone);
-      var h = el('div', 'tk', title); if (tip) h.appendChild(info(tip)); t.appendChild(h);
-      t.appendChild(el('div', 'tl', label));
-      if (value) { var v = el('div', 'tv'); v.innerHTML = value; t.appendChild(v); }
-      if (sub) { var s = el('div', 'ts'); s.innerHTML = sub; t.appendChild(s); }
-      var ch = key && last[key];
-      if (ch && Date.now() - Date.parse(ch.date) < 31 * 864e5) t.appendChild(el('div', 'tc', 'Changed ' + short(ch.date) + ', was ' + ch.from));
-      g.appendChild(gloss(t));
-    };
-    // inflation
-    var core = val('core_pce'), c3 = val('core_pce_3m');
-    tile('inflation', 'Inflation', {'Below target': 'ok', 'Near target': 'ok', 'Elevated': 'warn', 'High': 'bad'}[P.inflation] || 'neu',
-      (P.inflation || 'n/a'),
-      core != null ? 'Core PCE <b>' + num(core, 2) + '%</b>' + (P.inflation_dir ? ', ' + P.inflation_dir : '') : '',
-      (c3 != null ? '3-month pace ' + num(c3, 1) + '% annualized' : '') + ' · target 2%',
-      'Core PCE (the Fed\'s preferred measure) over 12 months. Below 2%: below target; 2 to 3%: near target; 3 to 5%: elevated; over 5%: high. Steady, rising or falling compares the last 3 months, annualized, with the 12-month rate.');
-    // the Fed
-    var tg = F.target, lm = F.last_move;
-    tile('fed_move', 'The Fed', {cutting: 'ok', 'on hold': 'neu', hiking: 'warn'}[P.fed_move] || 'neu', cap1(P.fed_move || 'n/a'),
-      tg ? 'Rate <b>' + num(tg[0], 2) + ' to ' + num(tg[1], 2) + '%</b>' : '',
-      (P.policy ? 'Policy ' + P.policy : '') + (lm ? ' · last move ' + (lm.chg > 0 ? '+' : '−') + Math.round(Math.abs(lm.chg) * 100) + ' bp on ' + short(lm.date) : ''),
-      'Hiking: a rate rise in the last 6 months; cutting: a cut in the last 3 months. Policy tight, neutral or loose compares the real policy rate with the Fed\'s own estimate of neutral.');
-    // growth
-    var ur = val('unrate'), pay = val('payrolls'), gn = val('gdpnow');
-    tile('growth', 'Growth and jobs', {expanding: 'ok', slowing: 'warn', 'recession warning': 'bad'}[P.growth] || 'neu', cap1(P.growth || 'n/a'),
-      ur != null ? 'Unemployment <b>' + num(ur, 1) + '%</b>' : '',
-      (pay != null ? 'Jobs ' + sgn(pay, 0, 'k') + ' a month' : '') + (gn != null ? ' · GDP nowcast ' + num(gn, 1) + '%' : ''),
-      'Jobs: payroll growth, 3-month average. GDP nowcast: the Atlanta Fed GDPNow estimate for this quarter, annualized. Slowing if jobs grow under 50k a month or GDPNow is under 1%; a recession warning if unemployment rises fast (the Sahm rule).');
-    // stress
-    var vix = P.vix, hy = val('hy');
-    tile('stress', 'Market stress', P.stress ? 'bad' : vix != null && vix >= 20 ? 'warn' : 'ok', P.stress ? 'Stress' : vix != null && vix >= 20 ? 'Nervous' : 'Calm',
-      vix != null ? 'VIX <b>' + num(vix, 1) + '</b>' : '',
-      (hy != null ? 'High-yield spread ' + num(hy, 2) + '%' : '') + (P.stress ? '' : ' · no financial stress'),
-      'Stress: the St. Louis Fed stress index above 1, the high-yield spread above 6% or the VIX at 30 or more. Nervous: the VIX between 20 and 30 with none of those. Calm: the VIX under 20.');
-    // stocks
-    var sp = ((M.ladder || {}).rows || []).filter(function (r) { return r.key === 'spx'; })[0], gl = ((M.ladder || {}).rows || []).filter(function (r) { return r.key === 'acwi'; })[0];
-    var so = P.selloff || {}, dd = sp ? sp.dd : null;
-    tile('fall', 'Stocks', dd == null ? 'neu' : dd > -5 ? 'ok' : dd > -10 ? 'neu' : dd > -20 ? 'warn' : 'bad',
-      so.active ? so.label : dd != null && dd > -5 ? 'Near the high' : 'Pullback',
-      dd != null ? 'S&amp;P 500 <b>' + num(dd, 1).replace('-', '−') + '%</b> from high' : '',
-      (gl ? 'Global stocks ' + num(gl.dd, 1).replace('-', '−') + '%' : '') + (so.active ? '' : ' · a sell-off starts at −10%'),
-      'The fall from the all-time closing high. A sell-off starts at a 10% fall; we then label it a panic, an inflation sell-off or an ordinary correction (rules in the notes at the foot of the page).');
-    return g;
+  // one line on top: each label in a short sentence (the same as read_line() in pipeline/prerender.py)
+  function readLine(P) {
+    var o = [];
+    if (P.state && P.state !== 'Normal times' && !P.stress) o.push(P.state + '.');
+    if (P.stress) o.push('Markets are under stress.');
+    if (P.selloff && P.selloff.active) o.push('Stocks are in a sell-off.');
+    if (P.inflation) o.push('Inflation is ' + P.inflation.toLowerCase() + (P.inflation_dir ? ' and ' + P.inflation_dir : '') + '.');
+    if (P.fed_move) o.push('The Fed is ' + P.fed_move + '.');
+    if (P.growth) o.push(P.growth === 'recession warning' ? 'Growth shows a recession warning.' : 'Growth is ' + P.growth + '.');
+    return o.join(' ');
   }
-
-  // ---------- what's new: the latest inflation prints against the nowcast, today's releases, unusual moves, label changes
-  function newsCard(M, L, O) {
-    var c = el('div', 'card wide news'), X = M.cross, N = M.nowcast, ch = L.changes || {};
-    c.appendChild(lab('What\'s new', 'Inflation: the latest CPI and PCE releases against the Cleveland Fed nowcast made just before them, month on month. Jobs: the latest jobs report and weekly jobless claims. Fed: the next decision, and where the 2-year yield sits against fed funds (more than 0.25 points either way counts as a lean). Hotter or cooler when the miss is bigger than the nowcast\'s average miss over 2 years; red means hotter, green cooler. Unusual moves: markets whose 1-month move is bigger than 90% of 1-month moves over the past 10 years. Changes: our regime labels against a week earlier. Odds: assets whose chance of being higher (or lower) in a year is at least 10 points above normal, from our tested odds engine. Signals firing: tested signals whose trigger is met. Edge: the signal kept its advantage after correcting for all 270 tests we ran; Weak: it helped in the past but did not pass that bar. Bottom signals point to higher prices ahead; top signals to lower.'));
-    var ul = el('ul', 'nl');
-    var add = function (k, h) { var li = el('li'); li.appendChild(el('span', 'nk', k)); var b = el('span', 'nb'); b.innerHTML = h; li.appendChild(b); ul.appendChild(li); };
-    if (N && N.measures) {
-      var by = {}; N.measures.forEach(function (m) { by[m.key] = m; });
-      [['cpi', 'core_cpi', 'CPI'], ['pce', 'core_pce', 'PCE']].forEach(function (g) {
-        var hm = by[g[0]], cm = by[g[1]]; if (!hm || !cm || !hm.history.length || !cm.history.length) return;
-        var H = hm.history[hm.history.length - 1], C = cm.history[cm.history.length - 1];
-        var sh = surp(H, 'm', typical(hm, 'm')), sc = surp(C, 'm', typical(cm, 'm'));
-        var badge = function (s) { return s.word ? '<span class="pill ' + (s.word === 'hotter' ? 'p-bad' : s.word === 'cooler' ? 'p-ok' : 'p-neu') + '">' + cap1(s.word) + '</span>' : ''; };
-        add(mon(H.month).split(' ')[0] + ' ' + g[2],
-          '<span class="nn">Core <b>' + p2(C.actual_m) + '</b> vs ' + p2(C.nowcast_m) + ' expected ' + badge(sc) + '</span>' +
-          '<span class="nn">Headline <b>' + p2(H.actual_m) + '</b> vs ' + p2(H.nowcast_m) + ' ' + badge(sh) + '</span>' +
-          '<span class="cap">month on month · ' + num(H.actual_y, 1) + '% over a year · out ' + short(H.released) + '</span>');
-      });
-    }
-    var I = {}; (M.indicators || []).forEach(function (i) { I[i.id] = i; });
-    var ur = I.unrate, py = I.payrolls, cl = I.claims;
-    if (ur && py) add(mon(ur.date.slice(0, 7)).split(' ')[0] + ' jobs',
-      '<span class="nn">Unemployment <b>' + num(ur.value, 1) + '%</b> <span class="cap">from ' + num(ur.prev, 1) + '%</span></span>' +
-      '<span class="nn">Jobs added <b>' + sgn(py.value, 0, 'k') + '</b> a month <span class="cap">3-month average, from ' + sgn(py.prev, 0, 'k') + '</span></span>' +
-      (cl ? '<span class="nn">Jobless claims <b>' + num(cl.value, 0) + 'k</b> <span class="cap">4-week average, week of ' + short(cl.date) + '</span></span>' : ''));
-    var nm = ((M.fed || {}).next_meetings || [])[0], mp = I.mkt_path;
-    if (nm) {
-      var dd = Math.round((Date.parse(nm.date + 'T19:00:00Z') - Date.now()) / 864e5);
-      add('Next Fed decision', '<span class="nn"><b>' + short(nm.date) + '</b>' + (dd >= 0 ? ' <span class="cap">in ' + dd + ' day' + (dd === 1 ? '' : 's') + (nm.sep ? ', with new projections' : '') + '</span>' : '') + '</span>' +
-        (mp ? '<span class="nn">Markets lean toward <b>' + (mp.value > 0.25 ? 'hikes' : mp.value < -0.25 ? 'cuts' : 'no change') + '</b> <span class="cap">2-year yield ' + num(Math.abs(mp.value), 2) + ' points ' + (mp.value >= 0 ? 'above' : 'below') + ' fed funds</span></span>' : ''));
-    }
-    var t0 = todayLocal(), today = ((M.calendar || {}).releases || []).filter(function (r) { return r.next === t0; }).map(function (r) { return r.name; });
-    ((M.calendar || {}).meetings || []).forEach(function (m) { if (m.date === t0) today.push('Fed decision'); });
-    if (today.length) add('Out today', '<span class="nn" data-tip="US releases come out at 8:30 AM New York time, 1:30 PM UTC in winter." tabindex="0">' + today.join(' · ') + '</span>');
-    var odd = ((X || {}).rows || []).filter(function (r) { return r.m1_rank != null && r.m1_rank <= UNUSUAL; }).sort(function (a, b) { return a.m1_rank - b.m1_rank; });
-    if (odd.length) add('Unusual moves', odd.map(function (r) { return '<span class="nn" tabindex="0" data-tip="Bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of 1-month moves over the past 10 years.">' + r.name + ' <b class="' + toneCls(r, r.m1) + '">' + crossChg(r, r.m1) + '</b> in a month <span class="cap">bigger than ' + Math.round(100 * (1 - r.m1_rank)) + '% of months</span></span>'; }).join(''));
-    if (ch.since && ch.items.length) add('Changes this week', ch.items.map(function (x) { return '<span class="nn">' + x.what + ': ' + x.from + ' → <b>' + x.to + '</b></span>'; }).join(''));
-    // the odds engine: only assets whose odds are well above normal, and the tested signals that are firing
-    if (O && O.assets) {
-      var hi = [];
-      O.assets.forEach(function (a) {
-        if (a.bottom && a.bottom.est - a.bottom.base >= 0.10) hi.push('<span class="nn">' + a.name + ' <b class="up">' + Math.round(100 * a.bottom.est) + '%</b> chance of being higher in a year <span class="cap">vs ' + Math.round(100 * a.bottom.base) + '% normally</span></span>');
-        if (a.top && a.top.est - a.top.base >= 0.10) hi.push('<span class="nn">' + a.name + ' <b class="dn">' + Math.round(100 * a.top.est) + '%</b> chance of being lower in a year <span class="cap">vs ' + Math.round(100 * a.top.base) + '% normally</span></span>');
-      });
-      add('Odds', hi.length ? hi.join('') : '<span class="nn">Near normal for every asset we track</span>');
-      var seen = {}, on = [], near = [];
-      O.assets.forEach(function (a) { (a.signals || []).forEach(function (s) {
-        if (s.status !== 'on' && s.status !== 'near') return;
-        var k = s.name.replace(/\(.*\)/, '').trim() + '|' + s.side;
-        if (seen[k]) { seen[k].assets.push(a.name); return; }
-        seen[k] = {s: s, assets: [a.name]}; (s.status === 'on' ? on : near).push(seen[k]);
-      }); });
-      var sig = function (x) { return '<span class="nn">' + x.s.name + ' <span class="pill ' + (x.s.edge ? 'p-ok' : 'p-neu') + '">' + (x.s.edge ? 'Edge' : 'Weak') + '</span> <span class="cap">' + (x.s.side === 'top' ? 'top' : 'bottom') + ' signal for ' + x.assets.join(', ') + '</span></span>'; };
-      add('Signals firing', (on.length ? on.map(sig).join('') : '<span class="nn">No tested signal is on</span>') +
-        (near.length ? '<span class="cap">Close to firing: ' + near.map(function (x) { return x.s.name + ' (' + x.assets.join(', ') + ')'; }).join(' · ') + '</span>' : ''));
-    }
-    c.appendChild(ul);
-    if (O && O.assets) { var gr = el('div', 'gorow'), ga = el('a', 'go', 'Market outlook'); ga.href = 'outlook'; gr.appendChild(ga); c.appendChild(gr); }
-    return gloss(c);
-  }
-
-  // the macro indicators shown on the front page, chosen for a general reader: inflation, the Fed, jobs, money, real rates, stocks in gold
-  var FRONT = ['core_pce', 'cpi', 'fwd5y5', 'mkt_path', 'unrate', 'payrolls', 'real10', 'term_premium', 'm2', 'net_liq', 'interest_receipts', 'spx_gold'];
-  function frontPage(M, O, by, L) {
-    var Q = $('panels');
-    Q.appendChild(tilesCard(M, by, L));
-    Q.appendChild(newsCard(M, L, O));
-    var go = function (g, id) { location.href = 'macro#' + tabOf(g) + '/' + id; };
-    var h1 = el('h2', 'hrow'), hl = el('span', 'hl', 'The Macro Picture'); h1.appendChild(hl); var am = el('a', 'go', 'All macro'); am.href = 'macro'; hl.appendChild(info('The readings that best describe the economic regime: inflation and what markets expect of it, the Fed and jobs, real rates and the term premium, money and liquidity, the cost of the debt, and stocks measured in gold. Tap a card to open it with the rest of its section on the Macro page.')); h1.appendChild(am); Q.appendChild(h1);
-    if (M.regime) { var gr = el('div', 'grid'); gr.appendChild(regimeChart(M.regime, {range: '50', h: 240})); Q.appendChild(gr); }
-    var kg = el('div', 'grid mini-grid'); kg.style.marginTop = '12px'; Q.appendChild(kg);
-    FRONT.forEach(function (id) { if (by[id]) kg.appendChild(miniCard(by[id], go)); });
-    var g3 = el('div', 'grid ahead2'); Q.appendChild(g3);
-    g3.appendChild(aheadCard(M));
-    if (M.nowcast && M.nowcast.measures) g3.appendChild(nextCard(M.nowcast));
-    var mv = M.indicators.filter(function (i) { return FRONT.indexOf(i.id) < 0 && !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
-      .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return a.z.rank - b.z.rank || Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
-    if (mv.length) {
-      var h2 = el('h2', null, 'Biggest Moves'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
-      var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
-      mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, '1-year move bigger than ' + Math.round(100 * (1 - x.z.rank)) + '% of those since ' + x.z.since)); });
-    }
-  }
-
-
-  // ---------- page
-  // Macro tabs (Al, December 3, 2026): six tabs, no title that repeats the tab. Liquidity holds money and credit, then the
-  // dollar and the world; Scarce assets also takes the valuation cards and the dollars-and-gold table. Method lives in
-  // the notes at the foot of the page. Old addresses (#money, #global, #playbook, #method) still open the right tab.
-  var TABS = [
-    {k: 'inflation', name: 'Inflation', parts: [['inflation']]},
-    {k: 'fed', name: 'The Fed', parts: [['fed']]},
-    {k: 'treasury', name: 'Treasury', parts: [['treasury']]},
-    {k: 'liquidity', name: 'Liquidity', parts: [['money', 'Money and credit'], ['global', 'Dollar and global']]},
-    {k: 'debt', name: 'Debt', parts: [['debt']]},
-    {k: 'scarce', name: 'Scarce Assets', parts: [['scarce'], ['playbook']]}
-  ];
-  // Debt takes household and business debt and stocks-and-bonds (next to the real yields); the rest of Playbook goes to Scarce assets
-  var MOVE = {stock_bond: 'debt', dsr: 'debt', corp_debt: 'debt'};
-  var TABOF = {}; TABS.forEach(function (t) { t.parts.forEach(function (p) { TABOF[p[0]] = t.k; }); });
-  var groupOf = function (i) { return MOVE[i.id] || i.group; };
-  var tabOf = function (g) { return TABOF[g] || g; };
 
   // footnotes, like the Briefing's: a few short lines whose terms open the rule on hover or tap
   function notes(M) {
     var box = $('notes'); if (!box) return;
-    var R = M.rules || {}, P = {A: 'central to the STE thesis', B: 'useful context', C: 'background'};
+    var R = M.rules || {};
     var term = function (word, tipTxt) { var sp = el('span', 'g', word); sp.tabIndex = 0; sp.dataset.tip = tipTxt; return sp; };
     var line = function (lead, items, tail) {
       var p = el('p'); p.appendChild(document.createTextNode(lead));
@@ -745,92 +711,52 @@
     line('Labels follow rules written in advance: ', [
       ['regime', R.state], ['inflation', bands ? bands + ' (core PCE over 12 months). Inflation charts are shaded with the same bands.' : ''], ['direction', R.inflation_direction],
       ['policy', R.policy_stance], ['growth', R.growth], ['stress', R.stress], ['sell-offs', R.selloff], ['Taylor rule', R.taylor],
-      ['stocks and bonds', R.stock_bond], ['priority', 'A: ' + P.A + '. B: ' + P.B + '. C: ' + P.C + '.']]);
-    var fails = M.indicators.filter(function (i) { return i.status === 'carried' || i.status === 'failed'; }), old = M.indicators.filter(function (i) { return i.status === 'stale'; }), flg = M.indicators.filter(function (i) { return i.checks && i.checks.length; });
+      ['stocks and bonds', R.stock_bond]]);
+    var fails = M.indicators.filter(function (i) { return i.status === 'carried' || i.status === 'failed'; }), flg = M.indicators.filter(function (i) { return i.checks && i.checks.length; });
     // only say something about today's data when something is wrong: a failed source or a flagged value
-    // (a reading that is merely late says so on its own card)
-    var bad = fails.concat(flg), tail = null; old = [];
+    // (a reading that is merely late says so under its own chart)
+    var bad = fails.concat(flg), tail = null;
     if (bad.length) {
       tail = document.createTextNode(' ');
       var sp = document.createElement('span'); sp.appendChild(document.createTextNode(' Today: '));
-      sp.appendChild(term([fails.length ? fails.length + ' carried forward' : '', old.length ? old.length + ' older than usual' : '', flg.length ? flg.length + ' flagged' : ''].filter(Boolean).join(', '),
+      sp.appendChild(term([fails.length ? fails.length + ' carried forward' : '', flg.length ? flg.length + ' flagged' : ''].filter(Boolean).join(', '),
         bad.map(function (i) { return i.name + ': ' + (i.checks && i.checks.length ? CHECKMSG : STATUS[i.status]); }).join('. ') + '.'));
       sp.appendChild(document.createTextNode('.')); tail = sp;
     }
     line('Data comes straight from each publisher at 2:37 AM and 2:37 PM UTC. Checks: ', [
       ['freshness', 'A reading is "older than usual" when its date is further back than its schedule allows: 10 days for daily data, 16 for weekly, 75 for monthly and 200 for quarterly, plus the normal publishing lag.'],
       ['failures', 'If a source fails, the last good value is kept and marked "carried". Nothing is estimated or filled in.'],
-      ['sudden jumps', 'A change more than 1.5 times the largest in the series\' history, or a value far outside its range, is flagged on the card and kept out of the biggest moves until checked.']], tail);
+      ['sudden jumps', 'A change more than 1.5 times the largest in the series\' history, or a value far outside its range, is flagged until checked.']], tail);
     var ev = el('a', null, 'Evidence'); ev.href = 'evidence'; var last = box.lastChild; last.appendChild(document.createTextNode(' ')); last.appendChild(ev);
-    if (document.body.dataset.page === 'today') line('On this page: ', [
-      ['signals', 'Only signals from the odds engine that passed our tests, with their grade. Edge: kept its advantage after correcting for all 270 tests. Weak: helped in the past but missed that bar.'],
-      ['biggest moves', 'Indicators whose 1-year change, up or down, is bigger than 90% of their own 1-year changes over the period on their chart, rarest first.']]);
   }
 
-  fetch('data/macro.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (M) {
-    var by = {}; M.indicators.forEach(function (i) { by[i.id] = i; });
-    var L = M.look || {pieces: {}, insights: []}, P = L.pieces || {};
+  var get = function (u) { return fetch(u, {cache: 'no-store'}).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }); };
+  Promise.all([get('data/macro.json'), get('assets/lines.json'), get('data/latest.json').catch(function () { return null; })]).then(function (res) {
+    var M = res[0], C = res[1], O = res[2], by = {}, home = {}, line = {}, Q = $('panels');
+    M.indicators.concat(marketIndicators(M)).forEach(function (i) { if (C.hidden.indexOf(i.id) < 0) by[i.id] = i; });
+    C.lines.forEach(function (L) { line[L.key] = L; L.first.concat(L.rest).forEach(function (id) { home[id] = L.key; }); });
+    // an indicator added to macro.py without a line yet goes to its group's line, so it never disappears
+    M.indicators.forEach(function (i) { if (by[i.id] && !home[i.id]) { var k = C.groups[i.group] || 'gold'; line[k].rest.push(i.id); home[i.id] = k; } });
     if (M.rules && M.rules.inflation_bands) BANDS = M.rules.inflation_bands;
-    $('headline').textContent = L.headline || ''; gloss($('headline'));
-    var sn = $('snapshot'); if (sn) sn.remove(); // the plain-text readings for crawlers (pipeline/prerender.py)
+    $('headline').textContent = readLine((M.look || {}).pieces || {});
     $('fresh').textContent = 'Updated ' + new Date(M.generated_at).toLocaleString('en-US', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC'}) + ' UTC';
+    var rows = {}, box = el('div', 'lines');
+    C.lines.forEach(function (L) { box.appendChild(rows[L.key] = lineRow(L, M, by)); });
+    Q.appendChild(box);
+    var two = el('div', 'under'), a = el('section'), b = el('section');
+    a.appendChild(el('h2', null, 'Next')); a.appendChild(nextList(M)); two.appendChild(a);
+    if (O && O.assets) { b.appendChild(el('h2', null, 'Odds')); b.appendChild(oddsBlock(O)); two.appendChild(b); }
+    Q.appendChild(two);
     notes(M);
+    var sn = $('snapshot'); if (sn) sn.remove(); // the plain-text readings for crawlers (pipeline/prerender.py)
 
-    if (document.body.dataset.page === 'today') {
-      fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
-      return;
+    // #fed opens a line, #fed/i-effr opens it at that indicator; the old tab names (#treasury, #money, #scarce...) still work
+    function go() {
+      var h = location.hash.slice(1).split('/'), id = (h[1] || '').replace(/^i-/, '');
+      if (h[0] === 'notes' || h[0] === 'method') { $('notes').scrollIntoView(); return; }
+      var r = rows[home[id]] || rows[h[0]] || rows[C.groups[h[0]]]; if (r) r.openAt(id);
     }
-    var tabs = $('tabs'), panels = $('panels'), PAN = {};
-    function open(k, target) {
-      if (k === 'method' || k === 'notes') { k = 'inflation'; target = 'notes'; }
-      k = tabOf(k); if (!PAN[k]) k = 'inflation';
-      hide();
-      [].forEach.call(tabs.children, function (b) { var on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) tabs.scrollTo({left: b.offsetLeft - tabs.offsetLeft - 16, behavior: 'smooth'}); });
-      Object.keys(PAN).forEach(function (x) { PAN[x].hidden = x !== k; });
-      try { history.replaceState(null, '', '#' + k + (target && target !== 'notes' ? '/' + target : '')); } catch (e) {}
-      if (target) { var e2 = $(target); if (e2) { e2.scrollIntoView({block: target === 'notes' ? 'start' : 'center'}); if (target !== 'notes') { e2.classList.remove('flash'); void e2.offsetWidth; e2.classList.add('flash'); } } }
-      else if (tabs.getBoundingClientRect().top < 80) scrollTo({top: scrollY + panels.getBoundingClientRect().top - tabs.offsetHeight - 80});
-    }
-    var order = {A: 0, B: 1, C: 2};
-    TABS.forEach(function (T) {
-      var b = el('button', null, T.name); b.type = 'button'; b.dataset.k = T.k; b.setAttribute('role', 'tab'); tabs.appendChild(b);
-      b.addEventListener('click', function () { open(T.k); });
-      var p = el('section', 'panel'); p.id = 't-' + T.k; p.hidden = true; p.setAttribute('aria-label', T.name); panels.appendChild(p); PAN[T.k] = p;
-      var grid;
-      T.parts.forEach(function (part) {
-        var g = part[0];
-        if (part[1] || !grid) { if (part[1]) p.appendChild(el('h2', 'sub', tc(part[1]))); grid = el('div', 'grid'); p.appendChild(grid); }
-        if (g === 'inflation' && M.regime) grid.appendChild(regimeChart(M.regime, {range: 'all'}));
-        if (g === 'inflation' && M.nowcast && M.nowcast.measures) { grid.appendChild(nextCard(M.nowcast, true)); grid.appendChild(recordCard(M.nowcast)); }
-        if (g === 'fed' && M.fed && M.fed.sep) grid.appendChild(dotPlot(M.fed));
-        if (g === 'fed' && M.fed) { grid.appendChild(fedCard(M.fed, M.calendar)); grid.appendChild(curveCard(M.fed)); }
-        if (g === 'fed' && M.statement) grid.appendChild(statementCard(M.statement));
-        if (g === 'fed' && M.feeds) grid.appendChild(feedCard(M.feeds));
-        if (g === 'treasury' && M.treasury) {
-          grid.appendChild(refundingCard(M.treasury));
-          if (M.treasury.buybacks && M.treasury.buybacks.recent.length) grid.appendChild(buybacksCard(M.treasury));
-          if (M.treasury.auctions && M.treasury.auctions.latest.length) grid.appendChild(auctionsCard(M.treasury));
-        }
-        M.indicators.filter(function (i) { return groupOf(i) === g && !HIDE[i.id]; }).sort(function (a, b2) { return order[a.pri] - order[b2.pri]; }).forEach(function (i) { grid.appendChild(indCard(i)); });
-        if (g === 'scarce' && M.trend) grid.appendChild(gloss(tableCard('Trend scoreboard: above or below the 40-week average', ['Asset', 'Trend', 'vs average', 'Weeks'],
-          M.trend.rows.map(function (r) { return [r.name, '<span class="' + (r.up ? 'up' : 'dn') + '">' + (r.up ? 'Up' : 'Down') + '</span>', pc(r.pct), r.weeks]; }),
-          M.trend.up + ' of ' + M.trend.n + ' in an uptrend. Weeks: how long the current trend has lasted. Weekly closes from Twelve Data, FMP and FRED.', true)));
-        if (g === 'global' && M.world) grid.appendChild(tableCard('Central bank policy rates', ['Country', 'Rate', '12-month change', 'As of'],
-          M.world.rows.map(function (r) { return [r.name, num(r.rate, 2) + '%', r.chg_12m == null ? '' : '<span class="' + (r.chg_12m > 0 ? 'up' : r.chg_12m < 0 ? 'dn' : '') + '">' + (r.chg_12m >= 0 ? '+' : '−') + num(Math.abs(r.chg_12m), 2) + '</span>', r.as_of]; }),
-          M.world.cutting + ' cut over the year, ' + M.world.hiking + ' raised, ' + M.world.holding + ' held. Source: BIS central bank policy rates, end of month.', true));
-        if (g === 'global' && M.fx) grid.appendChild(tableCard('Currencies, 12-month change', ['Currency', 'vs US dollar', 'vs gold'],
-          M.fx.rows.map(function (r) { return [r.name, pc(r.vs_usd_1y), pc(r.vs_gold_1y)]; }), 'Each currency\'s change against the dollar and against gold. Twelve Data.', true));
-        if (g === 'playbook' && M.units) grid.appendChild(tableCard('Returns in dollars and in gold', ['Asset', '1 yr $', '1 yr gold', '5 yr $', '5 yr gold', '10 yr $', '10 yr gold'],
-          M.units.rows.map(function (r) { return [r.name, pc(r.usd_1), pc(r.gold_1), pc(r.usd_5), pc(r.gold_5), pc(r.usd_10), pc(r.gold_10)]; }),
-          'Price returns, without dividends.', true));
-      });
-    });
-
-    // the tab row turns to glass once it sticks under the header
-    var bar = $('tabbar') || tabs, stick = function () { bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 0.5); };
-    addEventListener('scroll', stick, {passive: true}); addEventListener('resize', stick); stick();
-    var hs = (location.hash || '').slice(1).split('/');
-    open(hs[0] || 'inflation', hs[1]);
-    addEventListener('hashchange', function () { var h = (location.hash || '').slice(1).split('/'); if (h[0]) open(h[0], h[1]); });
+    C.lines.forEach(function (L) { rows[L.key].querySelector('summary').addEventListener('click', function () { var opening = !rows[L.key].open; history.replaceState(null, '', opening ? '#' + L.key : location.pathname + location.search); }); });
+    go(); addEventListener('hashchange', go);
   }).catch(function (e) { document.documentElement.classList.remove('js'); $('headline').textContent = 'Data failed to load. Try again in a minute.'; $('headline').className = 'lede err'; console.error(e); });
 })();

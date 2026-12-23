@@ -125,7 +125,7 @@ def main():
         if latest.get("takeaway"):
             out += [latest["takeaway"], ""]
         out += [odds_line(a) for a in latest["assets"]] + [""]
-    out += ["## Pages", "", f"- [Today]({URL})", f"- [Macro]({URL}macro)", f"- [Market outlook]({URL}outlook)",
+    out += ["## Pages", "", f"- [Macro]({URL})", f"- [Market outlook]({URL}outlook)",
             f"- [Evidence and data status]({URL}evidence)", ""]
     with open(os.path.join(DATA, "today.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out))

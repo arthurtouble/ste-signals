@@ -2,8 +2,8 @@
 
 The pages draw everything with JavaScript from site/data/*.json, so a crawler that doesn't run scripts (GPTBot, ClaudeBot,
 PerplexityBot and most AI fetchers) would see only "Loading…". Just before each deploy this script fills the lede and the
-`<!-- snapshot -->` marker in index.html, macro.html and outlook.html (and stamps the data date into sitemap.xml) with the same readings the page draws: the regime
-labels and odds on Today, every indicator's latest value on Macro, the odds by asset on Outlook. Browsers hide it (the
+`<!-- snapshot -->` marker in index.html and outlook.html (and stamps the data date into sitemap.xml) with the same readings the page draws: the regime
+labels, every indicator's latest value and the odds on Macro, the odds by asset on Outlook. Browsers hide it (the
 `js` class on <html>) and the scripts remove it once they have drawn the page; if the data fails to load, it shows.
 
 Runs in the workflow only (update.yml before deploy, preview.yml before upload); the edited HTML is deployed, never
@@ -22,12 +22,6 @@ from snapshot import load, pct  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 E = html.escape
-
-# The Macro page's tabs, as in TABS and MOVE in site/assets/macro.js
-TABS = (("Inflation", ("inflation",)), ("The Fed", ("fed",)), ("Treasury", ("treasury",)),
-        ("Liquidity", ("money", "global")), ("Debt", ("debt",)), ("Scarce assets", ("scarce", "playbook")))
-MOVE = {"stock_bond": "debt", "dsr": "debt", "corp_debt": "debt"}
-
 
 def day(d, monthly=False):
     try:
@@ -102,23 +96,51 @@ def today_html(macro, latest):
     return "".join(out)
 
 
+def lines_of(macro):
+    """The Macro page's lines with their indicators, from site/assets/lines.json (also read by macro.js). An indicator
+    without a line yet goes to its group's line."""
+    with open(os.path.join(SITE, "assets", "lines.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
+    by = {i["id"]: i for i in macro.get("indicators") or [] if i["id"] not in cfg["hidden"]}
+    lines = {x["key"]: (x["name"], [k for k in x["first"] + x["rest"] if k in by]) for x in cfg["lines"]}
+    placed = {k for _, ids in lines.values() for k in ids}
+    for k, i in by.items():
+        if k not in placed:
+            lines[cfg["groups"].get(i.get("group"), "gold")][1].append(k)
+    return [(name, [by[k] for k in ids]) for name, ids in lines.values()]
+
+
 def macro_html(macro):
-    groups = {}
-    for i in macro.get("indicators") or []:
-        groups.setdefault(MOVE.get(i.get("id"), i.get("group")), []).append(i)
     out = []
-    for name, keys in TABS:
+    for name, inds in lines_of(macro):
         items = []
-        for g in keys:
-            for i in groups.get(g, []):
-                if i.get("value") is None:
-                    continue
-                when = day(i.get("date"), i.get("freq") in ("m", "q"))
-                items.append(f"<li>{E(i['name'])}: {E(fmt(i['value'], i.get('unit'), i.get('dec')))}"
-                             + (f" ({E(when)})" if when else "") + "</li>")
+        for i in inds:
+            if i.get("value") is None:
+                continue
+            when = day(i.get("date"), i.get("freq") in ("m", "q"))
+            items.append(f"<li>{E(i['name'])}: {E(fmt(i['value'], i.get('unit'), i.get('dec')))}"
+                         + (f" ({E(when)})" if when else "") + "</li>")
         if items:
             out.append(f"<h2>{E(name)}</h2><ul>{''.join(items)}</ul>")
     return "".join(out)
+
+
+def read_line(P):
+    """The line on top of the page, the same as readLine() in macro.js."""
+    out = []
+    if P.get("state") and P["state"] != "Normal times" and not P.get("stress"):
+        out.append(P["state"] + ".")
+    if P.get("stress"):
+        out.append("Markets are under stress.")
+    if (P.get("selloff") or {}).get("active"):
+        out.append("Stocks are in a sell-off.")
+    if P.get("inflation"):
+        out.append(f"Inflation is {P['inflation'].lower()}" + (f" and {P['inflation_dir']}" if P.get("inflation_dir") else "") + ".")
+    if P.get("fed_move"):
+        out.append(f"The Fed is {P['fed_move']}.")
+    if P.get("growth"):
+        out.append("Growth shows a recession warning." if P["growth"] == "recession warning" else f"Growth is {P['growth']}.")
+    return " ".join(out)
 
 
 def fill(page, lede_id, lede, body, when):
@@ -142,18 +164,16 @@ def fill(page, lede_id, lede, body, when):
 def main():
     latest, macro = load("latest.json"), load("macro.json")
     when = day(latest.get("data_date") or (macro.get("generated_at") or "")[:10])
-    headline = (macro.get("look") or {}).get("headline", "")
     if macro or latest:
-        fill("index.html", "headline", headline, today_html(macro, latest), when)
-    if macro:
-        fill("macro.html", "headline", headline, macro_html(macro), when)
+        read = read_line((macro.get("look") or {}).get("pieces") or {})
+        fill("index.html", "headline", read, today_html(macro, latest) + macro_html(macro), when)
     if latest:
         fill("outlook.html", "takeaway", latest.get("takeaway", ""), odds_html(latest, lead=False), when)
     stamp_sitemap(latest.get("data_date") or (macro.get("generated_at") or "")[:10])
 
 
 def stamp_sitemap(iso):
-    """Give the three daily pages the data date as lastmod, so search engines see they changed."""
+    """Give the daily pages the data date as lastmod, so search engines see they changed."""
     path = os.path.join(SITE, "sitemap.xml")
     try:
         date.fromisoformat(iso)

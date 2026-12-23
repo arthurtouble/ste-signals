@@ -6,8 +6,7 @@ The pages draw their numbers with JavaScript. Today's readings as plain text: ht
 
 ## Pages
 
-- [Today](https://ste.fund/dashboard/): the macro regime and what changed, the tested signals that are firing, the macro picture and the next 14 days.
-- [Macro](https://ste.fund/dashboard/macro): about 80 indicators on inflation, the Fed, money and credit, government debt, scarce assets and the world economy, with charts and the rules behind each regime label.
+- [Macro](https://ste.fund/dashboard/): about 80 indicators in eight lines (inflation, the Fed, growth and jobs, market stress, stocks, liquidity, government debt, gold), with charts, the next releases and the rules behind each label.
 - [Market outlook](https://ste.fund/dashboard/outlook): the odds of a bottom or a top for each asset, with the signals behind them.
 - [Evidence and data](https://ste.fund/dashboard/evidence): how the odds held up through history, every signal tested, and the status of each data source.
 
