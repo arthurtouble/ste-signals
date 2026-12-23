@@ -65,6 +65,7 @@
         tr.appendChild(el('td', 'cap', r.use || '—'));
         tb.appendChild(tr);
       });
+    steFigs(tb);
   }
   fetch('data/evidence.json').then(function (r) { return r.json(); }).then(function (j) { EV = j.rows; drawEv(); });
   Array.prototype.forEach.call(document.querySelectorAll('#pick button'), function (b) {
@@ -82,5 +83,6 @@
     j.rows.forEach(function (r) { var tr = el('tr'); tr.appendChild(el('td', null, r.input)); tr.appendChild(el('td', 'cap', r.source)); tr.appendChild(el('td', null, r.as_of)); tr.appendChild(el('td', null, r.age_days == null ? '—' : String(r.age_days))); var st = el('td', null, r.status); st.style.color = r.status === 'ok' ? 'var(--ok)' : 'var(--bad)'; tr.appendChild(st); tb.appendChild(tr); });
     var ts = document.getElementById('steps');
     (j.steps || []).forEach(function (s) { var tr = el('tr'); tr.appendChild(el('td', null, s.step)); var r = el('td', null, s.ok ? 'ok' : (s.error || 'failed')); r.style.color = s.ok ? 'var(--ok)' : 'var(--bad)'; tr.appendChild(r); ts.appendChild(tr); });
+    steFigs();
   });
 })();

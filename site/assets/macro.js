@@ -191,7 +191,7 @@
     var vr = el('div', 'vrow'); vr.appendChild(el('span', 'val', fmt(i.value, i.unit, i.dec))); vr.appendChild(el('span', 'chg', changes(i))); c.appendChild(vr);
     if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
     var m = el('div', 'meta');
-    m.appendChild(document.createTextNode((i.date ? period(i.date, i.freq) + ' · ' : '')));
+    if (i.date) { m.appendChild(el('span', 'fig', period(i.date, i.freq))); m.appendChild(document.createTextNode(' · ')); }
     var a2 = el('a', null, srcLabel(i.src)); if (a2.textContent !== i.src) a2.title = i.src; a2.href = i.url; a2.target = '_blank'; a2.rel = 'noopener'; m.appendChild(a2);
     if (i.filled && i.filled.length) { m.appendChild(document.createTextNode(' · ')); var f = el('span', 'g', 'base month filled'); f.tabIndex = 0; f.dataset.tip = 'No data was published for ' + i.filled.map(function (x) { return period(x + '-01', 'm'); }).join(', ') + ' (US government shutdown). It is filled with the geometric mean of the months either side, the same rule the odds pipeline uses.'; m.appendChild(f); }
     if (i.status && i.status !== 'ok') { m.appendChild(document.createTextNode(' · ')); m.appendChild(el('span', 'st-' + i.status, STATUS[i.status])); }
@@ -207,7 +207,8 @@
     var y = chg(i, i.year_ago); vr.appendChild(el('span', 'chg', y ? y + ' on a year ago' : (i.date ? period(i.date, i.freq) : '')));
     c.appendChild(vr);
     if (i.spark && i.spark.length > 1) c.appendChild(spark(i.spark, {ref: REF[i.id], bands: INF[i.id], h: 38, label: function (r) { return period(r[0], i.freq) + ': ' + fmt(r[1], i.unit, i.dec); }}));
-    var m = el('div', 'meta', (i.date ? period(i.date, i.freq) : '') + (why ? ' · ' + why : '') + (i.status && i.status !== 'ok' ? ' · ' + STATUS[i.status] : '') + (i.checks && i.checks.length ? ' · ' + CHECKMSG : ''));
+    var m = el('div', 'meta'); if (i.date) m.appendChild(el('span', 'fig', period(i.date, i.freq)));
+    m.appendChild(document.createTextNode((why ? ' · ' + why : '') + (i.status && i.status !== 'ok' ? ' · ' + STATUS[i.status] : '') + (i.checks && i.checks.length ? ' · ' + CHECKMSG : '')));
     c.appendChild(m);
     var open = function () { go(groupOf(i), 'i-' + i.id); };
     c.addEventListener('click', open);
@@ -408,7 +409,7 @@
     var ul = el('ul', 'list cols');
     (Fd.releases || []).slice(0, 3).concat(Fd.speeches || []).slice(0, 10).forEach(function (x) {
       var li = el('li'); var a = el('a', null, x.title); a.href = x.url; a.target = '_blank'; a.rel = 'noopener';
-      li.appendChild(a); li.appendChild(el('div', 'meta', day(x.date) + (x.desc && x.desc !== x.title ? ' · ' + x.desc : ''))); ul.appendChild(li);
+      li.appendChild(a); var m = el('div', 'meta'); m.appendChild(el('span', 'fig', day(x.date))); if (x.desc && x.desc !== x.title) m.appendChild(document.createTextNode(' · ' + x.desc)); li.appendChild(m); ul.appendChild(li);
     });
     c.appendChild(ul); return c;
   }
@@ -704,7 +705,7 @@
     var mv = M.indicators.filter(function (i) { return FRONT.indexOf(i.id) < 0 && !HIDE[i.id] && !NOMOVE[i.id]; }).map(function (i) { return {i: i, z: surprise(i)}; })
       .filter(function (x) { return x.z && x.z.rank <= 0.1; }).sort(function (a, b) { return a.z.rank - b.z.rank || Math.abs(b.z.z) - Math.abs(a.z.z); }).slice(0, 4);
     if (mv.length) {
-      var h2 = el('h2', null, 'Biggest Moves in the Macro Data'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
+      var h2 = el('h2', null, 'Biggest Moves'); h2.appendChild(info('Other indicators whose change over the past year, up or down, is bigger than 90% of their own 1-year changes since the year shown. Ranked by how rare the move is.')); Q.appendChild(h2);
       var mg = el('div', 'grid mini-grid'); Q.appendChild(mg);
       mv.forEach(function (x) { mg.appendChild(miniCard(x.i, go, '1-year move bigger than ' + Math.round(100 * (1 - x.z.rank)) + '% of those since ' + x.z.since)); });
     }
@@ -777,7 +778,7 @@
     notes(M);
 
     if (document.body.dataset.page === 'today') {
-      fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); });
+      fetch('data/latest.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (O) { frontPage(M, O, by, L); steFigs(); });
       return;
     }
     var tabs = $('tabs'), panels = $('panels'), PAN = {};
@@ -826,6 +827,7 @@
       });
     });
 
+    steFigs(panels);
     // the tab row turns to glass once it sticks under the header
     var bar = $('tabbar') || tabs, stick = function () { bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 0.5); };
     addEventListener('scroll', stick, {passive: true}); addEventListener('resize', stick); stick();

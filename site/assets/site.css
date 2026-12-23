@@ -17,7 +17,7 @@ header h1 { font: 500 38px/1.1 var(--serif); margin: 0; letter-spacing: -.02em; 
 .cap { font-size: 12.5px; color: var(--muted); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 24px 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
-.kpi .v { font: 400 32px/1.1 var(--font-number, var(--font-display)); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.kpi .v { font: 400 32px/1.1 var(--font-number); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
 h2 { font-size: 18px; font-weight: 600; margin: 28px 0 12px; }
 .assets { display: flex; flex-direction: column; gap: 12px; }
 .ac-h { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
@@ -25,7 +25,7 @@ h2 { font-size: 18px; font-weight: 600; margin: 28px 0 12px; }
 .ac-b { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(170px, 1fr) minmax(280px, 1.8fr); gap: 28px; margin-top: 14px; align-items: start; }
 .lab { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
 .odds { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.big { font: 400 38px/1 var(--font-number, var(--font-display)); font-variant-numeric: tabular-nums; }
+.big { font: 400 38px/1 var(--font-number); font-variant-numeric: tabular-nums; }
 .bar { position: relative; height: 8px; border-radius: 4px; background: var(--grid); margin-top: 10px; max-width: 240px; }
 .bar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
 .bar > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); opacity: .6; }
@@ -77,7 +77,7 @@ details p { color: var(--muted); font-size: 13.5px; max-width: 80ch; }
 .pri { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .pri.A { border-color: var(--fg); color: var(--fg); }
 .vrow { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.val { font: 400 28px/1.1 var(--font-number, var(--font-display)); font-variant-numeric: tabular-nums; }
+.val { font: 400 28px/1.1 var(--font-number); font-variant-numeric: tabular-nums; }
 .chg { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .spark { width: 100%; height: 46px; display: block; margin: 2px 0; }
 .meta { font-size: 11.5px; color: var(--muted); }
@@ -298,13 +298,13 @@ h2 button.i { vertical-align: 6px; }
 .kpis { gap: var(--space-4); margin: 0 0 var(--space-8); }
 .kpi { padding: var(--space-4); min-height: 104px; display: flex; flex-direction: column; gap: 2px; }
 .kpi > .cap:first-child { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.kpi .v { font: 500 24px/1.12 var(--font-number, var(--font-display)); letter-spacing: -.015em; margin: 4px 0 2px; }
+.kpi .v { font: 500 24px/1.12 var(--font-number); letter-spacing: -.015em; margin: 4px 0 2px; }
 .kpi .v.sm { font-size: 20px; }
 .kpi .cap { font-size: 11px; color: var(--text-tertiary); }
 
 /* Indicator cards */
 .ind .nm { font-size: 14px; font-weight: 600; }
-.val { font: 500 24px/1.12 var(--font-number, var(--font-display)); letter-spacing: -.015em; }
+.val { font: 500 24px/1.12 var(--font-number); letter-spacing: -.015em; }
 .chg { font-size: 12px; color: var(--text-secondary); }
 .meta, .meta a { font-size: 11px; color: var(--text-tertiary); }
 .mini:hover, .mini:focus-visible { border-color: var(--brand-400); }
@@ -370,7 +370,7 @@ button.i:hover, button.i:focus-visible { color: var(--brand-700); border-color: 
 
 /* Odds blocks */
 .ac-n { font: 700 20px/1.2 var(--font-display); letter-spacing: -.015em; color: var(--text-primary); }
-.big { font: 500 34px/1.12 var(--font-number, var(--font-display)); letter-spacing: -.02em; }
+.big { font: 500 34px/1.12 var(--font-number); letter-spacing: -.02em; }
 .bar, .rng, .wbar, .ladder .track { background: var(--web-card-track); }
 .bar > i, .bar > b { background: var(--chart-baseline); }
 .lab { text-transform: uppercase; }
@@ -406,7 +406,7 @@ main > footer a { color: var(--brand-700); }
 .card.wide.chartbox .tw { margin-left: 0; margin-right: 0; margin-bottom: 0; }
 .card.wide.chartbox .tw th:first-child, .card.wide.chartbox .tw td:first-child { padding-left: var(--space-3); }
 .chartbox svg, .chart svg { overflow: visible; }
-.chartbox text, .chart text { fill: var(--text-secondary); font-size: 14px; font-family: var(--font-ui, var(--font-interface)); }
+.chartbox text, .chart text { fill: var(--text-secondary); font-size: 14px; font-family: var(--font-number); }
 .chartbox text.yr, .chart text.yr { fill: var(--text-primary); }
 .chart text { font-size: 11px; }
 .legend { gap: var(--space-2) var(--space-4); font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 0 0 var(--space-3); }
@@ -492,8 +492,7 @@ h2.sub { margin: var(--space-12) 0 var(--space-4); }
 .snapshot ul { margin: 0; padding-left: 20px; }
 .snapshot li { margin: 4px 0; }
 
-/* Charter for titles and text (Al, December 23, 2026; it comes from ste-tokens.css). Satoshi stays for the small print, tables,
-   charts and controls, Archivo Expanded for the logo and key numbers. */
-.cap, .lab, .read, .meta, .chg, .note, .ss, .sv, .wn, .pri, .edge, .pill, .legend, .readout, .sc-lab, table, .tabs button, .chips button, .morebtn, .more, a.go, a.back, .ahead .ad,
-.tile .tk, .tile .tv, .tile .ts, .tile .tc, .chart text, .chartbox text, main > footer { font-family: var(--font-ui, var(--font-interface)); }
-.card.wide.chartbox > .lab { font-family: var(--font-display); }
+/* Charter for every word, Satoshi for figures: prices, table numbers, chart axes, dates and times (Al, December 23, 2026;
+   the fonts come from ste-tokens.css). Archivo Expanded only in the logo. Numbers inside a sentence stay in Charter. */
+.fig, td.num, .sv, .readout, .sc-lab, .ac-h > div.cap, .ahead .ad, #fresh, .chart text, .chartbox text { font-family: var(--font-number); }
+.tabs button, .chips button, .morebtn { font-family: var(--font-interface); }
