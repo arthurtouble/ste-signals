@@ -6,11 +6,11 @@ Data as of 2026-12-23.
 
 ## The macro regime
 
-Normal times. Inflation is elevated and rising, the Fed is hiking with policy loose, and growth is slowing.
+Normal times. Inflation is elevated and steady, the Fed is hiking with policy loose, and growth is slowing.
 
 ## Quick look
 
-- Core PCE inflation is 3.26%, 1.3 points above the Fed's 2% target, and it ran at 3.6% annualized over the last 3 months (rising).
+- Core PCE inflation is 3.41%, 1.4 points above the Fed's 2% target, and it ran at 3.7% annualized over the last 3 months (steady).
 - The Fed's target range is 4.00 to 4.25%; its last move was a hike of 25 basis points on Dec 10, 2026.
 - Fed officials' median expects 4.1% at the end of 2026 and 4.6% at the end of 2027 (projections of Dec 9, 2026). The 2-year Treasury yield is 0.72 points above fed funds, so markets lean toward hikes.
 - A 3-month Treasury bill pays 0.38 points more than inflation, so cash is beating prices.
