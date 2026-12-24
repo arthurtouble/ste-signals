@@ -1,8 +1,8 @@
-<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-23, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
+<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-24, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
 
 # STE Signals: today
 
-Data as of 2026-12-23.
+Data as of 2026-12-24.
 
 ## The macro regime
 
@@ -12,13 +12,13 @@ Normal times. Inflation is elevated and steady, the Fed is hiking with policy lo
 
 - Core PCE inflation is 3.41%, 1.4 points above the Fed's 2% target, and it ran at 3.7% annualized over the last 3 months (steady).
 - The Fed's target range is 4.00 to 4.25%; its last move was a hike of 25 basis points on Dec 10, 2026.
-- Fed officials' median expects 4.1% at the end of 2026 and 4.6% at the end of 2027 (projections of Dec 9, 2026). The 2-year Treasury yield is 0.72 points above fed funds, so markets lean toward hikes.
+- Fed officials' median expects 4.1% at the end of 2026 and 4.6% at the end of 2027 (projections of Dec 9, 2026). The 2-year Treasury yield is 0.71 points above fed funds, so markets lean toward hikes.
 - A 3-month Treasury bill pays 0.38 points more than inflation, so cash is beating prices.
 - The money supply grew 6.2% over the past year, and bank credit 7.1%.
 - Fed net liquidity is 5.89 trillion dollars, up 26 billion over 3 months.
 - Interest takes 35% of federal tax receipts and is 1.08 times defense spending.
-- The S&P 500 is 6.4% below its high of 7,819 (Oct 6, 2026).
-- Priced in gold, the S&P 500 is up 32% over 12 months.
+- The S&P 500 is 5.6% below its high of 7,819 (Oct 6, 2026).
+- Priced in gold, the S&P 500 is up 33% over 12 months.
 - 1 of 9 asset classes are above their 40-week average: Dollar.
 - Of 14 major central banks, 4 cut rates over the past year, 5 raised them and 5 held.
 
