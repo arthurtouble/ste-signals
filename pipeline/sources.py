@@ -32,16 +32,25 @@ def get(url, tries=4, pause=2.0, as_json=True, headers=None):
             err = f"{e} {snippet}".strip()
             if 400 <= e.code < 500 and e.code != 429:
                 break  # a client error will not fix itself on retry
-            time.sleep(pause * (a + 1) * (5 if e.code == 429 else 1))
+            if a + 1 < tries:
+                time.sleep(pause * (a + 1) * (5 if e.code == 429 else 1))
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(pause * (a + 1))
+            if a + 1 < tries:
+                time.sleep(pause * (a + 1))
     raise RuntimeError(f"GET failed after {tries} tries: {url.split('?')[0]}: {err}")
 
 
 # ---------- Yahoo Finance (chart API) ----------
+# Yahoo rate-limits GitHub's machines (HTTP 429) for the whole run. Once both hosts refuse one symbol, later calls fail
+# at once, so each caller goes straight to its fallback instead of waiting about a minute per symbol.
+_yahoo_blocked = [False]
+
+
 def yahoo_daily(sym, period1, adjusted=False):
-    j, last = None, None
+    if _yahoo_blocked[0]:
+        raise RuntimeError("Yahoo refused an earlier request in this run (HTTP Error 429); not asked again")
+    j, last, refused = None, None, 0
     for host in ("query1", "query2"):
         u = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval=1d&period1={period1}&period2=1900000000"
         try:
@@ -49,7 +58,9 @@ def yahoo_daily(sym, period1, adjusted=False):
             break
         except RuntimeError as e:
             last = e
+            refused += "HTTP Error 429" in str(e)
     if j is None:
+        _yahoo_blocked[0] = refused == 2
         raise last
     res = j["chart"]["result"][0]
     ts = res["timestamp"]

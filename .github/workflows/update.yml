@@ -20,13 +20,14 @@ jobs:
   # The ste-signals-cron Worker starts this workflow on time at 02:37 and 14:37 UTC. GitHub's own schedule is only a
   # backup: it often fires hours late (6 to 11), so a scheduled run stops here when a dispatched run already succeeded in the
   # last 11 hours. Keep it under 12: the two daily slots are 12 hours apart, so a longer window would count the other slot's run.
+  # Only scheduled runs need the check; for the others the gate job is skipped, which saves a billed minute.
   gate:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     outputs:
       skip: ${{ steps.check.outputs.skip }}
     steps:
       - id: check
-        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -37,7 +38,7 @@ jobs:
 
   update:
     needs: gate
-    if: needs.gate.outputs.skip != 'true'
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
