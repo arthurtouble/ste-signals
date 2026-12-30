@@ -1,8 +1,8 @@
-<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-30, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
+<!-- Source: https://ste.fund/dashboard/ · STE Signals, data as of 2026-12-31, updated twice a day by STE Investments, UAE. Descriptive readings, not investment advice. -->
 
 # STE Signals: today
 
-Data as of 2026-12-30.
+Data as of 2026-12-31.
 
 ## The macro regime
 
