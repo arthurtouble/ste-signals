@@ -17,7 +17,7 @@ Normal times. Inflation is elevated and steady, the Fed is hiking with policy lo
 - The money supply grew 6.2% over the past year, and bank credit 7.0%.
 - Fed net liquidity is 5.86 trillion dollars, up 86 billion over 3 months.
 - Interest takes 35% of federal tax receipts and is 1.08 times defense spending.
-- The S&P 500 is 5.4% below its high of 7,819 (Oct 6, 2026).
+- The S&P 500 is 6.2% below its high of 7,819 (Oct 6, 2026).
 - Priced in gold, the S&P 500 is up 31% over 12 months.
 - 1 of 9 asset classes are above their 40-week average: Dollar.
 - Of 14 major central banks, 4 cut rates over the past year, 5 raised them and 5 held.
