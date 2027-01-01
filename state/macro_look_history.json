@@ -442,5 +442,17 @@
 "stress": "off",
 "selloff": "none",
 "fall": "less than 10% below"
+},
+{
+"date": "2027-01-01",
+"state": "Normal times",
+"inflation": "Elevated",
+"inflation_dir": "steady",
+"policy": "loose",
+"fed_move": "hiking",
+"growth": "slowing",
+"stress": "off",
+"selloff": "none",
+"fall": "less than 10% below"
 }
 ]
